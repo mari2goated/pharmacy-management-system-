@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cashier Dashboard - PharmaCare</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cashier.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+<header class="main-header">
+  <div class="header-content">
+    <div class="logo">
+      <i class="fas fa-cash-register"></i>
+      <h1>Cashier Dashboard</h1>
+    </div>
+
+    <nav class="main-nav">
+      <ul>
+        <li><a href="#" id="nav-dashboard" class="active">Home</a></li>
+        <li><a href="#" id="nav-payments">Process Payments</a></li>
+        <li><a href="#" id="nav-transactions">Today's Transactions</a></li>
+        <li><a href="#" id="nav-profile">Profile</a></li>
+        <li><a href="#" onclick="logout()">Logout</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<div class="container">
+
+<!-- DASHBOARD -->
+<section id="dashboard-section">
+  <h2>Welcome, <span id="cashier-name">Cashier</span>!</h2>
+  <p>Process payments and generate receipts</p>
+
+  <div class="stats-cards">
+    <div class="stat-card">
+      <div class="stat-icon pending">
+        <i class="fas fa-clock"></i>
+      </div>
+      <div class="stat-info">
+        <h3 id="pendingPayments">0</h3>
+        <p>Pending Payments</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon revenue">
+        <i class="fas fa-money-bill-wave"></i>
+      </div>
+      <div class="stat-info">
+        <h3>$<span id="todayRevenue">0.00</span></h3>
+        <p>Today's Revenue</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon transactions">
+        <i class="fas fa-receipt"></i>
+      </div>
+      <div class="stat-info">
+        <h3 id="todayTransactions">0</h3>
+        <p>Transactions Today</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="quick-actions">
+    <h3>Quick Actions</h3>
+    <div class="action-buttons">
+      <button onclick="showSection('payments')" class="action-btn primary">
+        <i class="fas fa-plus-circle"></i> New Payment
+      </button>
+      <button onclick="loadTransactions()" class="action-btn secondary">
+        <i class="fas fa-history"></i> View Transactions
+      </button>
+      <button onclick="printTodayReport()" class="action-btn tertiary">
+        <i class="fas fa-print"></i> Print Report
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS PAYMENTS -->
+<section id="payments-section" style="display:none;">
+  <div class="section-header">
+    <h2>Process Payment</h2>
+    <button onclick="showSection('dashboard')" class="back-btn">
+      <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </button>
+  </div>
+
+  <div class="payment-layout">
+    <div class="medicines-column">
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="fas fa-pills"></i> Available Medicines</h3>
+          <div class="search-box">
+            <input type="text" id="medicine-search" placeholder="Search medicines..." onkeyup="searchMedicines()">
+            <i class="fas fa-search"></i>
+          </div>
+        </div>
+        <div class="medicine-list-container" id="medicine-list">
+          <div class="loading">Loading medicines...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bill-column">
+      <div class="card" id="portal-orders-card" style="margin-bottom:12px;">
+        <div class="card-header">
+          <h3><i class="fas fa-globe"></i> Portal Orders (Pending)</h3>
+        </div>
+        <div class="portal-orders-list" id="portal-orders-list">
+          <div class="empty-state" style="padding:12px;">No portal orders</div>
+        </div>
+      </div>
+      <div class="card bill-card">
+        <div class="card-header">
+          <h3><i class="fas fa-shopping-cart"></i> Current Bill</h3>
+          <button onclick="clearBill()" class="clear-btn">
+            <i class="fas fa-trash"></i> Clear All
+          </button>
+        </div>
+        
+        <div class="bill-items-container">
+          <div id="bill-items">
+            <div class="empty-bill">
+              <i class="fas fa-shopping-basket"></i>
+              <p>No items added to bill</p>
+              <p class="subtext">Add medicines from the left panel</p>
+            </div>
+          </div>
+          
+          <div class="bill-summary">
+            <div class="summary-row">
+              <span>Subtotal:</span>
+              <span>$<span id="bill-subtotal">0.00</span></span>
+            </div>
+            <div class="summary-row">
+              <span>Tax (5%):</span>
+              <span>$<span id="bill-tax">0.00</span></span>
+            </div>
+            <div class="summary-row total">
+              <span>Total Amount:</span>
+              <span>$<span id="bill-total">0.00</span></span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="bill-actions">
+          <button onclick="confirmPayment()" id="confirm-payment-btn" class="confirm-btn" disabled>
+            <i class="fas fa-credit-card"></i> Confirm Payment ($<span id="payment-total">0.00</span>)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRANSACTIONS -->
+<section id="transactions-section" style="display:none;">
+  <div class="section-header">
+    <h2>Today's Transactions</h2>
+    <div class="header-actions">
+      <button onclick="showSection('dashboard')" class="back-btn">
+        <i class="fas fa-arrow-left"></i> Back
+      </button>
+      <button onclick="refreshTransactions()" class="refresh-btn">
+        <i class="fas fa-sync-alt"></i> Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-header">
+      <h3>Transaction History</h3>
+      <div class="date-filter">
+        <span>Today: </span>
+        <span id="current-date"></span>
+      </div>
+    </div>
+    
+    <div class="transactions-list" id="transactions-list">
+      <div class="loading">Loading transactions...</div>
+    </div>
+    
+    <div class="table-footer">
+      <div class="summary-info">
+        <p>Total Transactions: <strong id="total-transactions">0</strong></p>
+        <p>Total Amount: <strong>$<span id="transactions-total">0.00</span></strong></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROFILE -->
+<section id="profile-section" style="display:none;">
+  <div class="section-header">
+    <h2>My Profile</h2>
+    <button onclick="showSection('dashboard')" class="back-btn">
+      <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </button>
+  </div>
+
+  <div class="profile-container">
+    <div class="card profile-card">
+      <div class="profile-header">
+        <div class="profile-avatar">
+          <i class="fas fa-user-circle"></i>
+        </div>
+        <div class="profile-info">
+          <h3 id="profile-name">Cashier Name</h3>
+          <p class="role">Cashier</p>
+          <p class="employee-id">ID: <span id="profile-id">CA001</span></p>
+        </div>
+      </div>
+      
+      <div class="profile-details">
+        <div class="detail-item">
+          <span class="detail-label">
+            <i class="fas fa-envelope"></i> Email:
+          </span>
+          <span class="detail-value" id="profile-email">cashier@pharmacare.com</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">
+            <i class="fas fa-phone"></i> Phone:
+          </span>
+          <span class="detail-value" id="profile-phone">+92 300 1234567</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">
+            <i class="fas fa-calendar-alt"></i> Joined:
+          </span>
+          <span class="detail-value" id="profile-join-date">January 2023</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">
+            <i class="fas fa-map-marker-alt"></i> Branch:
+          </span>
+          <span class="detail-value" id="profile-branch">Main Branch</span>
+        </div>
+      </div>
+      
+      <div class="profile-stats">
+        <div class="stat-box">
+          <h4>Total Transactions</h4>
+          <p class="stat-number" id="profile-total-tx">1,247</p>
+        </div>
+        <div class="stat-box">
+          <h4>Success Rate</h4>
+          <p class="stat-number" id="profile-success-rate">99.8%</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<footer class="main-footer">
+  <p>© 2023 PharmaCare Management System | <span id="footer-time"></span></p>
+</footer>
+
+<script src="api-service.js"></script>
+<script src="cashier.js"></script>
+</body>
+</html>

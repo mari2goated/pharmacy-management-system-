@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager Dashboard - PharmaCare</title>
+    <!-- Add this inside <head> section -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="manager.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="manager">
+    <div class="container">
+        <header class="main-header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <h1>Manager Dashboard</h1>
+                </div>
+                <nav class="main-nav">
+                    <ul>
+                        <li><a href="#" onclick="loadDashboard()"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                        <li><a href="#" onclick="loadInventoryManagement()"><i class="fas fa-boxes"></i> Inventory</a></li>
+                        <li><a href="#" onclick="loadReports()"><i class="fas fa-chart-bar"></i> Reports</a></li>
+                        <li><a href="#" onclick="loadStaff()"><i class="fas fa-users"></i> Staff</a></li>
+                        <li><a href="#" onclick="showProfile()"><i class="fas fa-user-circle"></i> Profile</a></li>
+                        <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </header>
+
+        <main id="main-content">
+            <div class="welcome-section">
+                <h2>Welcome, Manager!</h2>
+                <p>Monitor pharmacy operations and manage inventory</p>
+            </div>
+
+            <div id="manager-content">
+                <!-- Content will be loaded here by JavaScript -->
+            </div>
+        </main>
+
+        <footer class="main-footer">
+            <p>© 2023 PharmaCare Management System - Manager Portal</p>
+        </footer>
+    </div>
+
+    <script src="api-service.js"></script>
+    <script src="script.js"></script>
+    <script>
+        // Manager-specific functions
+        async function loadDashboard() {
+            const content = document.getElementById('manager-content');
+            content.innerHTML = `
+                <div class="stats-cards">
+                    <div class="card text-center">
+                        <h3 id="totalRevenue">$0.00</h3>
+                        <p>Total Revenue</p>
+                    </div>
+                    <div class="card text-center">
+                        <h3 id="pendingOrders">0</h3>
+                        <p>Pending Orders</p>
+                    </div>
+                    <div class="card text-center">
+                        <h3 id="lowStockItems">0</h3>
+                        <p>Low Stock Items</p>
+                    </div>
+                    <div class="card text-center">
+                        <h3 id="todayCustomers">0</h3>
+                        <p>Customers Today</p>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>Sales Overview</h2>
+                    <div class="chart-container"><canvas id="salesChart"></canvas></div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 2rem;">
+                    <div class="card">
+                        <h3>Recent Transactions</h3>
+                        <div style="max-height: 300px; overflow-y: auto;">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentTransactions">
+                                    <!-- Loaded by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3>Stock Alerts</h3>
+                        <div style="max-height: 300px; overflow-y: auto;">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Medicine</th>
+                                        <th>Stock</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stockAlerts">
+                                    <!-- Loaded by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            await updateDashboardStats();
+            await loadSalesChart();
+            await loadRecentTransactions();
+            loadStockAlerts();
+        }
+        // Ensure manager logout works reliably even if other scripts differ
+        function logout() {
+            if (!confirm('Are you sure you want to logout?')) return;
+            try {
+                // clear common auth/session keys used across portals
+                localStorage.removeItem('user');
+                localStorage.removeItem('token');
+                localStorage.removeItem('role');
+                localStorage.removeItem('demo-users');
+            } catch (e) { console.warn('clear localStorage during logout failed', e); }
+            try { sessionStorage.removeItem('currentUser'); sessionStorage.removeItem('currentRole'); } catch (e) {}
+            // Redirect to central login page
+            try { window.location.href = 'login.html'; } catch (e) { window.location.reload(); }
+        }
+        
+        async function updateDashboardStats() {
+            try {
+                const res = await api.getOrders();
+                const orders = res && res.orders ? res.orders : (JSON.parse(localStorage.getItem('orders')) || []);
+                const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+                const presRes = await api.getPrescriptions().catch(() => null);
+                const prescriptions = presRes && presRes.prescriptions ? presRes.prescriptions : (JSON.parse(localStorage.getItem('prescriptions')) || []);
+                const today = new Date().toDateString();
+
+                const totalRevenue = orders.reduce((sum, o) => sum + (o.amount || o.final_amount || 0), 0);
+                const pendingOrders = orders.filter(o => ['Pending Payment', 'pending', 'Pending'].includes(o.status)).length;
+                const lowStockItems = medicines.filter(m => m.stock < 20 && m.stock > 0).length;
+                const todayCustomers = prescriptions.filter(p => 
+                    new Date(p.date).toDateString() === today
+                ).length;
+
+                document.getElementById('totalRevenue').textContent = `$${totalRevenue.toFixed(2)}`;
+                document.getElementById('pendingOrders').textContent = pendingOrders;
+                document.getElementById('lowStockItems').textContent = lowStockItems;
+                document.getElementById('todayCustomers').textContent = todayCustomers;
+            } catch (err) {
+                console.error('Failed to load orders for dashboard', err);
+                // fallback to local
+                const orders = JSON.parse(localStorage.getItem('orders')) || [];
+                const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+                const prescriptions = JSON.parse(localStorage.getItem('prescriptions')) || [];
+                const today = new Date().toDateString();
+                const totalRevenue = orders.reduce((sum, o) => sum + (o.amount || o.final_amount || 0), 0);
+                const pendingOrders = orders.filter(o => o.status === 'Pending Payment').length;
+                const lowStockItems = medicines.filter(m => m.stock < 20 && m.stock > 0).length;
+                const todayCustomers = prescriptions.filter(p => 
+                    new Date(p.date).toDateString() === today
+                ).length;
+
+                document.getElementById('totalRevenue').textContent = `$${totalRevenue.toFixed(2)}`;
+                document.getElementById('pendingOrders').textContent = pendingOrders;
+                document.getElementById('lowStockItems').textContent = lowStockItems;
+                document.getElementById('todayCustomers').textContent = todayCustomers;
+            }
+        }
+        
+        async function loadSalesChart() {
+            try {
+                const res = await api.getOrders();
+                const orders = res && res.orders ? res.orders : (JSON.parse(localStorage.getItem('orders')) || []);
+                const completedOrders = orders.filter(o => ['Completed', 'completed', 'Completed'].includes(o.status));
+
+                // Group by date
+                const salesByDate = {};
+                completedOrders.forEach(order => {
+                    const date = new Date(order.paymentDate || order.date || order.created_at).toLocaleDateString();
+                    salesByDate[date] = (salesByDate[date] || 0) + (order.amount || order.final_amount || 0);
+                });
+
+                const dates = Object.keys(salesByDate).slice(-7); // Last 7 days
+                const amounts = dates.map(date => salesByDate[date]);
+
+                const ctx = document.getElementById('salesChart').getContext('2d');
+
+                if (window.salesChartInstance) {
+                    window.salesChartInstance.destroy();
+                }
+
+                window.salesChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: dates,
+                        datasets: [{
+                            label: 'Daily Sales ($)',
+                            data: amounts,
+                            borderColor: '#3498db',
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            borderWidth: 2,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error('Failed to load sales chart data', err);
+                // fallback to local behavior
+                const orders = JSON.parse(localStorage.getItem('orders')) || [];
+                const completedOrders = orders.filter(o => o.status === 'Completed');
+                const salesByDate = {};
+                completedOrders.forEach(order => {
+                    const date = new Date(order.paymentDate || order.date).toLocaleDateString();
+                    salesByDate[date] = (salesByDate[date] || 0) + (order.amount || 0);
+                });
+                const dates = Object.keys(salesByDate).slice(-7);
+                const amounts = dates.map(date => salesByDate[date]);
+                const ctx = document.getElementById('salesChart').getContext('2d');
+                if (window.salesChartInstance) window.salesChartInstance.destroy();
+                window.salesChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: { labels: dates, datasets: [{ label: 'Daily Sales ($)', data: amounts, borderColor: '#3498db', backgroundColor: 'rgba(52, 152, 219, 0.1)', borderWidth: 2, fill: true }] },
+                    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+                });
+            }
+        }
+        
+        async function loadRecentTransactions() {
+            try {
+                const res = await api.getOrders();
+                const orders = res && res.orders ? res.orders : (JSON.parse(localStorage.getItem('orders')) || []);
+                const recentOrders = orders
+                    .filter(o => ['Completed', 'completed', 'Completed'].includes(o.status))
+                    .sort((a, b) => new Date(b.paymentDate || b.completed_date || b.created_at) - new Date(a.paymentDate || a.completed_date || a.created_at))
+                    .slice(0, 5);
+
+                const tbody = document.getElementById('recentTransactions');
+
+                if (recentOrders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center;">No recent transactions</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = recentOrders.map(o => `
+                    <tr>
+                        <td>${new Date(o.paymentDate || o.completed_date || o.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
+                        <td>$${(o.amount || o.final_amount || 0).toFixed(2)}</td>
+                        <td><span class="badge badge-success">Completed</span></td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load recent transactions', err);
+                const orders = JSON.parse(localStorage.getItem('orders')) || [];
+                const recentOrders = orders
+                    .filter(o => o.status === 'Completed')
+                    .sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate))
+                    .slice(0, 5);
+                const tbody = document.getElementById('recentTransactions');
+                if (recentOrders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center;">No recent transactions</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = recentOrders.map(o => `
+                    <tr>
+                        <td>${new Date(o.paymentDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
+                        <td>$${o.amount?.toFixed(2) || '0.00'}</td>
+                        <td><span class="badge badge-success">Completed</span></td>
+                    </tr>
+                `).join('');
+            }
+        }
+        
+        function loadStockAlerts() {
+            const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+            const lowStockMedicines = medicines.filter(m => m.stock < 20);
+            
+            const tbody = document.getElementById('stockAlerts');
+            
+            if (lowStockMedicines.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align: center;">No stock alerts</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = lowStockMedicines.map(m => `
+                <tr>
+                    <td>${m.name}</td>
+                    <td>${m.stock}</td>
+                    <td>
+                        <span class="badge ${m.stock === 0 ? 'badge-danger' : 'badge-warning'}">
+                            ${m.stock === 0 ? 'Out of Stock' : 'Low Stock'}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function loadInventoryManagement() {
+            const content = document.getElementById('manager-content');
+            content.innerHTML = `
+                <div class="card" style="margin-top:-10px;">
+                    <div class="card-header">
+                        <h2>Inventory Management</h2>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Medicine Name</th>
+                                    <th>Category</th>
+                                    <th>Stock</th>
+                                    <th>Price</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTable">
+                                <!-- Loaded by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="margin-top:12px; text-align:right; display:flex; gap:10px; justify-content:flex-end;">
+                        <button class="btn btn-primary" onclick="showAddMedicineModal()">
+                            <i class="fas fa-plus"></i> Add Medicine
+                        </button>
+                        <button class="btn btn-secondary" onclick="syncInventoryToPharmacist()">
+                            <i class="fas fa-sync-alt"></i> Sync Inventory
+                        </button>
+                    </div> 
+                </div>
+                
+                <div class="card">
+                    <h3>Order from Supplier</h3>
+                    <form id="supplierOrderForm" onsubmit="placeSupplierOrder(event)">
+                        <div class="form-group">
+                            <label for="supplierSelect">Select Supplier</label>
+                            <select id="supplierSelect" class="form-control" required>
+                                <option value="">Choose supplier</option>
+                                <option value="1">MediSupplies Inc.</option>
+                                <option value="2">PharmaDistributors LLC</option>
+                                <option value="3">HealthCare Suppliers</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="medicineSelect">Select Medicine</label>
+                            <select id="medicineSelect" class="form-control" required>
+                                <option value="">Choose medicine</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="orderQuantity">Quantity</label>
+                            <input type="number" id="orderQuantity" class="form-control" min="1" value="50" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-truck"></i> Place Order
+                        </button>
+                    </form>
+                </div>
+            `;
+            
+            loadInventoryTable();
+            populateMedicineSelect();
+        }
+        
+        function loadInventoryTable() {
+            const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+            const tbody = document.getElementById('inventoryTable');
+            
+            tbody.innerHTML = medicines.map(med => `
+                <tr>
+                    <td>${med.name}</td>
+                    <td>${med.category}</td>
+                    <td>${med.stock}</td>
+                    <td>$${med.price.toFixed(2)}</td>
+                    <td>
+                        <span class="badge ${med.stock === 0 ? 'badge-danger' : med.stock < 20 ? 'badge-warning' : 'badge-success'}">
+                            ${med.stock === 0 ? 'Out of Stock' : med.stock < 20 ? 'Low Stock' : 'In Stock'}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="editMedicine(${med.id})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-primary btn-sm" onclick="restockMedicine(${med.id})">
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteMedicine(${med.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function showAddMedicineModal() {
+            const modal = document.createElement('div');
+            modal.id = 'add-medicine-modal';
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                    width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.5);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 1000;
+            `;
+            
+            modal.innerHTML = `
+                <div style="background: white; padding: 2rem; border-radius: 10px; max-width: 500px; width: 90%;">
+                    <h2>Add New Medicine</h2>
+                    <form id="addMedicineForm" onsubmit="addNewMedicine(event)">
+                        <div class="form-group">
+                            <label for="newMedicineName">Medicine Name</label>
+                            <input type="text" id="newMedicineName" class="form-control" placeholder="e.g., Amoxicillin 500mg" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="newMedicineCategory">Category</label>
+                            <select id="newMedicineCategory" class="form-control" required>
+                                <option value="">Select Category</option>
+                                <option value="Antibiotic">Antibiotic</option>
+                                <option value="Pain Relief">Pain Relief</option>
+                                <option value="Allergy">Allergy</option>
+                                <option value="Gastric">Gastric</option>
+                                <option value="Diabetes">Diabetes</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="newMedicineStock">Initial Stock</label>
+                            <input type="number" id="newMedicineStock" class="form-control" min="0" value="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="newMedicinePrice">Price ($)</label>
+                            <input type="number" id="newMedicinePrice" class="form-control" min="0" step="0.01" value="25.99" required>
+                        </div>
+                        <div style="display: flex; gap: 10px; margin-top: 2rem;">
+                            <button type="submit" class="btn btn-primary" style="flex: 1;">
+                                <i class="fas fa-save"></i> Save Medicine
+                            </button>
+                            <button type="button" onclick="closeAddMedicineModal()" class="btn btn-secondary" style="flex: 1;">
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+
+        function closeAddMedicineModal() {
+            const m = document.getElementById('add-medicine-modal');
+            if (m) m.remove();
+        }
+        
+        function addNewMedicine(event) {
+            event.preventDefault();
+            
+            const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+            const newId = medicines.length > 0 ? Math.max(...medicines.map(m => m.id)) + 1 : 1;
+            
+            const newMedicine = {
+                id: newId,
+                name: document.getElementById('newMedicineName').value,
+                category: document.getElementById('newMedicineCategory').value,
+                stock: parseInt(document.getElementById('newMedicineStock').value),
+                price: parseFloat(document.getElementById('newMedicinePrice').value)
+            };
+            
+            medicines.push(newMedicine);
+            localStorage.setItem('medicines', JSON.stringify(medicines));
+            if (typeof notifyMedicinesUpdated === 'function') notifyMedicinesUpdated();
+            
+            alert('Medicine added successfully!');
+            // close modal
+            closeAddMedicineModal();
+            loadInventoryManagement();
+        }
+        
+        function editMedicine(medicineId) {
+            const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+            const medicine = medicines.find(m => m.id === medicineId);
+            
+            if (medicine) {
+                const newPrice = prompt(`Enter new price for ${medicine.name}:`, medicine.price);
+                if (newPrice && !isNaN(newPrice)) {
+                    medicine.price = parseFloat(newPrice);
+                    localStorage.setItem('medicines', JSON.stringify(medicines));
+                    loadInventoryTable();
+                    if (typeof notifyMedicinesUpdated === 'function') notifyMedicinesUpdated();
+                }
+            }
+        }
+        
+        function restockMedicine(medicineId) {
+            const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+            const medicine = medicines.find(m => m.id === medicineId);
+            
+            if (medicine) {
+                const quantity = prompt(`Enter restock quantity for ${medicine.name} (Current: ${medicine.stock}):`, "100");
+                if (quantity && !isNaN(quantity)) {
+                    medicine.stock += parseInt(quantity);
+                    localStorage.setItem('medicines', JSON.stringify(medicines));
+                    loadInventoryTable();
+                    if (typeof notifyMedicinesUpdated === 'function') notifyMedicinesUpdated();
+                    alert(`Restocked ${quantity} units of ${medicine.name}`);
+                }
+            }
+        }
+        
+        function deleteMedicine(medicineId) {
+            if (confirm('Are you sure you want to delete this medicine?')) {
+                const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+                const index = medicines.findIndex(m => m.id === medicineId);
+                
+                if (index !== -1) {
+                    medicines.splice(index, 1);
+                    localStorage.setItem('medicines', JSON.stringify(medicines));
+                    loadInventoryTable();
+                    if (typeof notifyMedicinesUpdated === 'function') notifyMedicinesUpdated();
+                    alert('Medicine deleted successfully!');
+                }
+            }
+        }
+        
+        function populateMedicineSelect() {
+            const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+            const select = document.getElementById('medicineSelect');
+            
+            select.innerHTML = '<option value="">Choose medicine</option>' +
+                medicines.map(m => `<option value="${m.id}">${m.name} (Current: ${m.stock})</option>`).join('');
+        }
+        
+        function placeSupplierOrder(event) {
+            event.preventDefault();
+            
+            const supplierId = document.getElementById('supplierSelect').value;
+            const medicineId = parseInt(document.getElementById('medicineSelect').value);
+            const quantity = parseInt(document.getElementById('orderQuantity').value);
+            
+            const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+            const medicine = medicines.find(m => m.id === medicineId);
+            
+            if (medicine) {
+                medicine.stock += quantity;
+                localStorage.setItem('medicines', JSON.stringify(medicines));
+                
+                if (typeof notifyMedicinesUpdated === 'function') notifyMedicinesUpdated();
+                alert(`Order placed successfully! ${quantity} units of ${medicine.name} added to inventory.`);
+                loadInventoryManagement();
+            }
+        }
+        
+        // Force sync current manager inventory to other tabs (pharmacist)
+        function syncInventoryToPharmacist() {
+            try {
+                const medicines = JSON.parse(localStorage.getItem('medicines') || '[]');
+                // Re-write key to trigger storage events in other tabs
+                localStorage.setItem('medicines', JSON.stringify(medicines));
+                try { localStorage.setItem('medicines_update_ts', Date.now().toString()); } catch (e) {}
+                try { if (typeof notifyMedicinesUpdated === 'function') notifyMedicinesUpdated(); } catch (e) {}
+                showMessage('Inventory synced to pharmacist view', 'success');
+            } catch (e) {
+                console.error('syncInventoryToPharmacist failed', e);
+                showMessage('Failed to sync inventory', 'error');
+            }
+        }
+        
+        function loadReports() {
+            const content = document.getElementById('manager-content');
+            content.innerHTML = `
+                <div class="card">
+                    <h2>Sales Reports</h2>
+                    <div style="margin: 1rem 0;">
+                        <button class="btn btn-primary" onclick="generateDailyReport()">
+                            <i class="fas fa-calendar-day"></i> Daily Report
+                        </button>
+                        <button class="btn btn-secondary" onclick="generateWeeklyReport()">
+                            <i class="fas fa-calendar-week"></i> Weekly Report
+                        </button>
+                        <button class="btn btn-success" onclick="generateMonthlyReport()">
+                            <i class="fas fa-calendar-alt"></i> Monthly Report
+                        </button>
+                    </div>
+                    
+                    <div id="reportContent" style="margin-top: 2rem;">
+                        <!-- Report will be displayed here -->
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>Inventory Reports</h2>
+                    <div style="margin: 1rem 0;">
+                        <button class="btn btn-primary" onclick="generateStockReport()">
+                            <i class="fas fa-boxes"></i> Stock Status
+                        </button>
+                        <button class="btn btn-warning" onclick="generateLowStockReport()">
+                            <i class="fas fa-exclamation-triangle"></i> Low Stock Alert
+                        </button>
+                    </div>
+                    
+                    <div id="inventoryReportContent" style="margin-top: 2rem;">
+                        <!-- Inventory report will be displayed here -->
+                    </div>
+                </div>
+            `;
+        }
+        
+        function generateDailyReport() {
+            const orders = JSON.parse(localStorage.getItem('orders')) || [];
+            const today = new Date().toDateString();
+            
+            const todayOrders = orders.filter(o => 
+                o.status === 'Completed' && 
+                new Date(o.paymentDate).toDateString() === today
+            );
+            
+            const totalRevenue = todayOrders.reduce((sum, o) => sum + (o.amount || 0), 0);
+            const totalTransactions = todayOrders.length;
+            
+            document.getElementById('reportContent').innerHTML = `
+                <h3>Daily Report - ${today}</h3>
+                <p><strong>Total Revenue:</strong> $${totalRevenue.toFixed(2)}</p>
+                <p><strong>Total Transactions:</strong> ${totalTransactions}</p>
+                <p><strong>Average Transaction:</strong> $${(totalRevenue / totalTransactions || 0).toFixed(2)}</p>
+                
+                <h4>Transactions:</h4>
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Amount</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${todayOrders.map(o => `
+                                <tr>
+                                    <td>ORD-${o.id}</td>
+                                    <td>$${o.amount?.toFixed(2) || '0.00'}</td>
+                                    <td>${new Date(o.paymentDate).toLocaleTimeString()}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+        
+        function loadStaff() {
+            const content = document.getElementById('manager-content');
+            content.innerHTML = `
+                <div class="card">
+                    <h2>Staff Management</h2>
+                    
+                    
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Role</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staffTable">
+                                <!-- Loaded by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            loadStaffTable();
+        }
+        
+        function loadStaffTable() {
+            const staff = [
+                { name: 'Dr. Sarah Johnson', role: 'Pharmacist', email: 'sarah@pharmacare.com', phone: '+1 234 567 8901', status: 'Active' },
+                { name: 'Michael Chen', role: 'Cashier', email: 'michael@pharmacare.com', phone: '+1 234 567 8902', status: 'Active' },
+               
+            ];
+            
+            const tbody = document.getElementById('staffTable');
+            tbody.innerHTML = staff.map(s => `
+                <tr>
+                    <td>${s.name}</td>
+                    <td><span class="badge ${getRoleBadgeClass(s.role)}">${s.role}</span></td>
+                    <td>${s.email}</td>
+                    <td>${s.phone}</td>
+                    <td><span class="badge ${s.status === 'Active' ? 'badge-success' : 'badge-warning'}">${s.status}</span></td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-primary btn-sm">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function getRoleBadgeClass(role) {
+            switch(role) {
+                case 'Pharmacist': return 'badge badge-warning';
+                case 'Cashier': return 'badge badge-success';
+                case 'Manager': return 'badge badge-danger';
+                default: return 'badge badge-secondary';
+            }
+        }
+        
+        function showProfile() {
+            const content = document.getElementById('manager-content');
+            content.innerHTML = `
+                <div class="card profile-card">
+                    <div class="profile-header">
+                        <div class="profile-avatar"><i class="fas fa-user-circle"></i></div>
+                        <div class="profile-info">
+                            <h3 id="profile-name">David Miller</h3>
+                            <p class="role">Manager</p>
+                            <p class="employee-id">ID: <span id="profile-id">MGR-001</span></p>
+                        </div>
+                    </div>
+
+                    <div class="profile-details">
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-envelope"></i> Email:</span>
+                            <span class="detail-value" id="profile-email">manager@pharmacare.com</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-phone"></i> Phone:</span>
+                            <span class="detail-value" id="profile-phone">+1 234 567 8900</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-briefcase"></i> Department:</span>
+                            <span class="detail-value" id="profile-dept">Pharmacy Operations</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-calendar-alt"></i> Joined:</span>
+                            <span class="detail-value" id="profile-join-date">January 15, 2020</span>
+                        </div>
+                    </div>
+
+                    <div class="profile-stats">
+                        <div class="stat-box">
+                            <h4>Total Orders</h4>
+                            <p class="stat-number" id="profile-total-orders">0</p>
+                        </div>
+                        <div class="stat-box">
+                            <h4>Low Stock Alerts</h4>
+                            <p class="stat-number" id="profile-low-alerts">0</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Update stats
+            const orders = JSON.parse(localStorage.getItem('orders')) || [];
+            const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+            document.getElementById('profile-total-orders').textContent = orders.length;
+            document.getElementById('profile-low-alerts').textContent = medicines.filter(m => m.stock < 20).length;
+        }
+        
+        // Ensure manager has sample medicines and load dashboard by default
+        function seedDefaultMedicines() {
+            const medicines = [
+                { id: 1, name: 'Amoxicillin 500mg', stock: 150, price: 25.99, category: 'Antibiotic', description: 'For bacterial infections' },
+                { id: 2, name: 'Paracetamol 500mg', stock: 200, price: 5.99, category: 'Pain Relief', description: 'For fever and pain' },
+                { id: 3, name: 'Cetirizine 10mg', stock: 85, price: 8.50, category: 'Allergy', description: 'For allergy relief' },
+                { id: 4, name: 'Omeprazole 20mg', stock: 45, price: 15.80, category: 'Gastric', description: 'For acid reflux' },
+                { id: 5, name: 'Metformin 850mg', stock: 120, price: 12.75, category: 'Diabetes', description: 'For diabetes management' },
+                { id: 6, name: 'Atorvastatin 20mg', stock: 80, price: 28.25, category: 'Cholesterol', description: 'For cholesterol control' },
+                { id: 7, name: 'Ventolin Inhaler', stock: 25, price: 32.50, category: 'Respiratory', description: 'For asthma relief' },
+                { id: 8, name: 'Ibuprofen 400mg', stock: 180, price: 8.99, category: 'Pain Relief', description: 'For pain and inflammation' }
+            ];
+            localStorage.setItem('medicines', JSON.stringify(medicines));
+            if (typeof notifyMedicinesUpdated === 'function') notifyMedicinesUpdated();
+        }
+
+        function ensureDefaultMedicines() {
+            try {
+                const meds = JSON.parse(localStorage.getItem('medicines') || '[]');
+                if (!meds || meds.length === 0) {
+                    seedDefaultMedicines();
+                    showMessage('Sample medicines added to inventory for demo purposes.', 'info');
+                }
+            } catch (e) { console.error('ensureDefaultMedicines failed', e); }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() { ensureDefaultMedicines(); loadDashboard(); });
+    </script>
+</body>
+</html>

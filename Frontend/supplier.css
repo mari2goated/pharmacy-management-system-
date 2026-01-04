@@ -1,0 +1,164 @@
+/* Supplier-specific styles inspired by cashier.css to keep consistent look */
+@import url('cashier.css');
+
+/* Header / nav */
+.supplier .main-header {
+  background: linear-gradient(135deg, #2c3e50, #3498db);
+  color: white;
+  padding: 14px 0;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.supplier .page-header {
+  /* Override global full-width hero behaviour to avoid overlay */
+  position: relative;
+  width: auto;
+  left: 0;
+  right: 0;
+  margin: 0 0 24px 0;
+  padding: 28px 20px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(43,140,255,0.08);
+  background: linear-gradient(90deg, rgba(43,140,255,1), rgba(42,130,240,0.95));
+}
+
+.supplier .page-header .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Header content layout (match cashier) */
+.supplier .header-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.supplier .logo h1 { color: #fff; }
+.supplier .main-nav a { color: #fff; }
+
+/* Content layout */
+.supplier #main-content { margin-bottom: 40px; }
+
+/* Cards and stats match cashier style */
+.supplier .stats-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.supplier .stats-cards .card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+}
+
+/* Tables */
+.supplier .table-container { overflow-x:auto; }
+.supplier table.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.supplier table.table thead th {
+  text-align: left;
+  padding: 12px 16px;
+  background: #fafafa;
+  border-bottom: 1px solid #eee;
+  color: #2c3e50;
+}
+
+.supplier table.table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f1f1;
+  color: #34495e;
+}
+
+/* Buttons and badges */
+.supplier .btn {
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.supplier .btn-primary { background: #3498db; color: #fff; }
+.supplier .btn-success { background: #2ecc71; color: #fff; }
+.supplier .btn-secondary { background: #ecf0f1; color: #2c3e50; }
+
+.supplier .badge { display:inline-block; padding:6px 10px; border-radius: 999px; font-weight:700; font-size:0.85rem; }
+.supplier .badge-warning { background:#f39c12; color:#fff; }
+.supplier .badge-primary { background:#3498db; color:#fff; }
+.supplier .badge-info { background:#3498db; opacity:0.9; color:#fff; }
+.supplier .badge-success { background:#2ecc71; color:#fff; }
+.supplier .badge-secondary { background:#bdc3c7; color:#fff; }
+
+/* Delivery & product cards */
+.supplier .card .card-header { padding: 14px 18px; border-bottom: 1px solid #eee; background: #fbfdff; }
+
+/* Responsive tweaks */
+@media (max-width: 900px) {
+  .supplier .page-header { padding: 20px 14px; }
+  .supplier .stats-cards { grid-template-columns: repeat( auto-fit, minmax(160px, 1fr) ); }
+  .supplier table.table { min-width: 600px; }
+}
+
+/* Small cosmetic improvements */
+.supplier .main-footer { margin-top: 36px; padding: 18px 0; text-align:center; color: #6b7280; }
+
+/* Strong overrides to prevent global full-width header from overlapping content */
+.supplier .page-header {
+  /* neutralize global full-width trick */
+  position: static !important;
+  width: auto !important;
+  left: auto !important;
+  right: auto !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin: 0 0 18px 0 !important;
+  padding: 28px 20px !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(43,140,255,0.06) !important;
+  overflow: hidden !important;
+}
+
+.supplier .page-header .container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* make main header compact and non-overlapping */
+.supplier .main-header {
+  position: relative !important;
+  z-index: 10;
+  padding: 12px 0 !important;
+  border-radius: 8px !important;
+  margin-bottom: 10px !important;
+}
+
+/* ensure nav fits inside header and does not wrap into an overlay */
+.supplier .main-nav ul { gap: 16px; flex-wrap: nowrap; }
+.supplier .main-nav a { padding: 8px 12px; }
+
+/* keep the supplier content area readable when window is narrow */
+.supplier #main-content { padding-top: 6px; }
+
+@media (max-width: 900px) {
+  .supplier .page-header { padding: 18px 14px !important; }
+  .supplier .main-nav ul { gap: 10px; }
+  .supplier .stats-cards { grid-template-columns: repeat( auto-fit, minmax(140px, 1fr) ); }
+}

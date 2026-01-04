@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Pharmacy Management System</title>
+   <!-- Add this inside <head> section -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="login.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="login">
+    <div class="login-container">
+        <div class="login-header">
+            <h1>Login to Pharmacy System</h1>
+            <p>Select your role and enter credentials</p>
+        </div>
+
+        <div class="role-selection">
+            <h3>Select Role</h3>
+            <div class="role-buttons" id="role-buttons">
+                <div class="role-btn selected" onclick="selectRole(event,'pharmacist')">
+                    <i class="fas fa-user-md"></i>
+                    Pharmacist
+                </div>
+                <div class="role-btn" onclick="selectRole(event,'cashier')">
+                    <i class="fas fa-cash-register"></i>
+                    Cashier
+                </div>
+                <div class="role-btn" onclick="selectRole(event,'manager')">
+                    <i class="fas fa-user-tie"></i>
+                    Manager
+                </div>
+                <div class="role-btn" onclick="selectRole(event,'supplier')">
+                    <i class="fas fa-industry"></i>
+                    Supplier
+                </div>
+
+            </div>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <input type="hidden" id="selectedRole" value="pharmacist">
+            
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" class="form-control" value="pharmacist@example.com" required>  
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" class="form-control" value="demo123" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-sign-in-alt"></i> Login
+            </button>
+        </form>
+
+        <div class="demo-credentials">
+            <strong>Demo Credentials:</strong><br>
+            Use email: <code>&lt;role&gt;@example.com</code> (replace <code>&lt;role&gt;</code> with the selected role, e.g. <code>pharmacist@example.com</code>)<br>
+            Password: <code>demo123</code>
+        </div> 
+    </div>
+
+   <script src="api-service.js"></script>
+   <script>
+  async function handleLogin(event) {
+    event.preventDefault();
+    
+    const role = document.getElementById('selectedRole').value;
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    
+    if (!email || !password) {
+      alert('Please fill in all fields');
+      return;
+    }
+    
+    try {
+      // Check if backend is running
+      const healthCheck = await fetch('http://localhost:3000/api/health');
+      if (!healthCheck.ok) {
+        throw new Error('Backend server is not running. Please start it first!');
+      }
+      
+      // Create API instance
+      const api = new APIService();
+      const result = await api.login(email, password);
+      
+      if (result.success) {
+        // Redirect based on role
+        switch(result.user.role) {
+          case 'pharmacist':
+            window.location.href = 'pharmacist.html';
+            break;
+          case 'cashier':
+            window.location.href = 'cashier.html';
+            break;
+          case 'manager':
+            window.location.href = 'manager.html';
+            break;
+          case 'supplier':
+            window.location.href = 'supplier.html';
+            break;
+          default:
+            alert('Invalid role');
+        }
+      } else {
+        alert(result.message || 'Login failed');
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      
+      if (error.message.includes('Backend server is not running')) {
+        alert('❌ ERROR: Backend server is not running!\n\nPlease do this:\n1. Open your BACKEND folder\n2. Run: npm run dev\n3. Try again');
+      } else if (error.message.includes('Failed to fetch')) {
+        alert('❌ Cannot connect to backend server!\n\nMake sure:\n1. Backend is running on http://localhost:3000\n2. You have started the server with: npm run dev');
+      } else {
+        alert('Login failed. Please try again.\nError: ' + error.message);
+      }
+    }
+  }
+  
+  // Use demo credentials
+  function selectRole(e, role) {
+    // Remove selected class from all buttons
+    document.querySelectorAll('.role-btn').forEach(btn => {
+      btn.classList.remove('selected');
+    });
+    
+    // Add selected class to clicked button
+    if (e && e.currentTarget) e.currentTarget.classList.add('selected');
+    
+    // Update hidden field
+    document.getElementById('selectedRole').value = role;
+    
+    // Update email field with demo credentials
+    document.getElementById('email').value = `${role}@example.com`;
+    document.getElementById('password').value = 'demo123';
+    document.getElementById('email').focus();
+  }
+</script>
+</body>
+</html>

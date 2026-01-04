@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Login - Pharmacy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="login">
+  <div class="login-container">
+    <div class="login-header">
+      <h1>Customer Login</h1>
+      <p>Login or register to place orders. You can browse without logging in.</p>
+    </div>
+
+    <div id="auth-box">
+      <form id="customerLoginForm">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" class="form-control" value="customer@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" class="form-control" value="demo123" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-sign-in-alt"></i> Login as Customer
+        </button>
+
+        <div style="margin-top:12px; text-align:center;">
+          <a href="#" id="show-register">Don't have an account? Register</a>
+        </div>
+      </form>
+
+      <form id="customerRegisterForm" style="display:none; margin-top: 18px;">
+        <div class="form-group">
+          <label for="reg-name">Full name</label>
+          <input type="text" id="reg-name" class="form-control" placeholder="Your full name" required>
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email</label>
+          <input type="email" id="reg-email" class="form-control" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input type="password" id="reg-password" class="form-control" placeholder="At least 6 characters" required>
+        </div>
+        <div class="form-group">
+          <label for="reg-password-confirm">Confirm Password</label>
+          <input type="password" id="reg-password-confirm" class="form-control" placeholder="Confirm password" required>
+        </div>
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-user-plus"></i> Register
+        </button>
+
+        <div style="margin-top:12px; text-align:center;">
+          <a href="#" id="show-login">Already registered? Login</a>
+        </div>
+      </form>
+
+      <div style="margin-top: 12px; text-align:center">
+        <a href="index.html" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to Home</a>
+      </div>
+
+      <div class="demo-credentials" style="margin-top: 18px; text-align:center;">
+        <strong>Demo customer:</strong> customer@example.com / demo123
+      </div>
+    </div>
+  </div>
+
+  <script src="api-service.js"></script>
+  <script>
+    const loginForm = document.getElementById('customerLoginForm');
+    const registerForm = document.getElementById('customerRegisterForm');
+    const showRegisterLink = document.getElementById('show-register');
+    const showLoginLink = document.getElementById('show-login');
+
+    showRegisterLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      loginForm.style.display = 'none';
+      registerForm.style.display = 'block';
+    });
+
+    showLoginLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      registerForm.style.display = 'none';
+      loginForm.style.display = 'block';
+    });
+
+    loginForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!email || !password) {
+        alert('Please enter email and password');
+        return;
+      }
+
+      const api = new APIService();
+
+      try {
+        const res = await api.login(email, password);
+        if (res.success && res.user && res.user.role === 'customer') {
+          localStorage.setItem('role', 'customer');
+          window.location.href = 'customer.html';
+        } else if (res.success) {
+          alert('This login page is for customers only. Use appropriate login.');
+        } else {
+          alert(res.message || 'Login failed');
+        }
+      } catch (err) {
+        // Offline fallback handled inside APIService.login
+        console.warn('Login error:', err.message || err);
+        alert(err.message || 'Login failed');
+      }
+    });
+
+    registerForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value.trim();
+      const confirm = document.getElementById('reg-password-confirm').value.trim();
+
+      if (!name || !email || !password || !confirm) {
+        alert('Please fill in all fields');
+        return;
+      }
+      if (password.length < 6) {
+        alert('Password should be at least 6 characters');
+        return;
+      }
+      if (password !== confirm) {
+        alert('Passwords do not match');
+        return;
+      }
+
+      const api = new APIService();
+
+      try {
+        const res = await api.register(name, email, password);
+        if (res.success) {
+          alert(res.message || 'Registered successfully');
+          // Auto-login after register (attempt server login or fallback)
+          const loginRes = await api.login(email, password);
+          if (loginRes.success) {
+            localStorage.setItem('role', 'customer');
+            window.location.href = 'customer.html';
+            return;
+          }
+          // If login failed, and register returned success (offline), set local token
+          localStorage.setItem('token', 'offline-customer-token');
+          localStorage.setItem('user', JSON.stringify({ email, name, role: 'customer' }));
+          localStorage.setItem('role', 'customer');
+          window.location.href = 'customer.html';
+        } else {
+          alert(res.message || 'Registration failed');
+        }
+      } catch (err) {
+        console.error('Registration error:', err);
+        alert('Registration failed: ' + (err.message || err));
+      }
+    });
+  </script>
+</body>
+</html>

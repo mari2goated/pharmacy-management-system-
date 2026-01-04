@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy Management System</title>
+   <!-- Add this inside <head> section -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="index.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head> 
+<body class="home">
+    <div class="full-header">
+        <div class="container">
+            <h1>Pharmacy Management System</h1>
+            <p>Comprehensive solution for managing pharmacy operations, prescriptions, inventory, and payments</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="boxes-grid">
+            <!-- Customer Box -->
+            <div class="box customer" onclick="window.location.href='customer.html'">
+                <div class="box-icon">
+                    <i class="fas fa-user"></i>
+                </div>
+                <h2>Customer Portal</h2>
+                <p>Browse medicines, submit prescriptions, place orders, and make payments with cash or card</p>
+                <button class="box-button">
+                    <i class="fas fa-arrow-right"></i> Enter Portal
+                </button>
+            </div>
+            
+            <!-- Pharmacist Box -->
+            <div class="box pharmacist" onclick="window.location.href='login.html'">
+                <div class="box-icon">
+                    <i class="fas fa-user-md"></i>
+                </div>
+                <h2>Pharmacist</h2>
+                <p>Verify prescriptions, manage medicine inventory, and monitor stock levels</p>
+                <button class="box-button">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </div>
+            
+            <!-- Cashier Box -->
+            <div class="box cashier" onclick="window.location.href='login.html'">
+                <div class="box-icon">
+                    <i class="fas fa-cash-register"></i>
+                </div>
+                <h2>Cashier</h2>
+                <p>Process payments, generate receipts, and manage customer transactions</p>
+                <button class="box-button">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </div>
+            
+            <!-- Manager Box -->
+            <div class="box manager" onclick="window.location.href='login.html'">
+                <div class="box-icon">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <h2>Manager</h2>
+                <p>Oversee operations, generate reports, and manage staff and inventory</p>
+                <button class="box-button">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </div>
+            
+            <!-- Supplier Box -->
+            <div class="box supplier" onclick="window.location.href='login.html'">
+                <div class="box-icon">
+                    <i class="fas fa-industry"></i>
+                </div>
+                <h2>Supplier</h2>
+                <p>Handle stock requests, manage deliveries, and track supply chain</p>
+                <button class="box-button">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>&copy; 2023 Pharmacy Management System. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

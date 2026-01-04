@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Portal - PharmaCare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="customer.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Additional customer-specific styles */
+        .guest-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+        
+        .guest-banner .guest-text {
+            flex: 1;
+        }
+        
+        .guest-banner h3 {
+            margin: 0 0 5px 0;
+            font-size: 1.1rem;
+        }
+        
+        .guest-banner p {
+            margin: 0;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .guest-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .auth-required {
+            background: rgba(43, 140, 255, 0.1);
+            border: 1px solid rgba(43, 140, 255, 0.2);
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        .auth-required i {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+        
+        .auth-required h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .auth-required p {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .auth-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        /* Product Quick View */
+        .quick-view-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .quick-view-content {
+            background: white;
+            border-radius: 15px;
+            max-width: 800px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .quick-view-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: white;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 1001;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        /* Order Tracking */
+        .tracking-steps {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin: 30px 0;
+        }
+        
+        .tracking-steps::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #e0e0e0;
+            z-index: 1;
+        }
+        
+        .tracking-step {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .step-icon {
+            width: 30px;
+            height: 30px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            transition: all 0.3s;
+        }
+        
+        .tracking-step.active .step-icon {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+        
+        .step-label {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .tracking-step.active .step-label {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .guest-banner {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .guest-actions {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .guest-actions .btn {
+                width: 100%;
+            }
+            
+            .auth-buttons {
+                flex-direction: column;
+            }
+            
+            .tracking-steps {
+                flex-wrap: wrap;
+                gap: 20px;
+            }
+            
+            .tracking-step {
+                flex: 1;
+                min-width: 80px;
+            }
+        }
+    </style>
+</head>
+<body class="customer">
+    <!-- Navigation -->
+    <header class="main-header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-heartbeat"></i>
+                <h1>PharmaCare Customer</h1>
+            </div>
+
+            <nav class="main-nav">
+                <ul>
+                    <!-- Dashboard removed -->
+                    <li><a href="#" id="nav-medicines">
+                        <i class="fas fa-capsules"></i> Medicines
+                    </a></li>
+                    <!-- Prescriptions removed -->
+                    <li><a href="#" id="nav-orders">
+                        <i class="fas fa-shopping-bag"></i> Orders
+                    </a></li>
+                    <li><a href="#" id="nav-cart" class="cart-section">
+                        <i class="fas fa-shopping-cart"></i> Cart 
+                        <span class="cart-count-badge" id="cart-count">0</span>
+                    </a></li>
+                    <li><a href="#" id="nav-profile">
+                        <i class="fas fa-user-circle"></i> Profile
+                    </a></li>
+                    <li><a href="#" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Guest Banner (Shows when not logged in) -->
+        <div id="guest-banner" class="guest-banner" style="display: none;">
+            <div class="guest-text">
+                <h3>👋 Welcome Guest!</h3>
+                <p>You're browsing as a guest. Login or create an account to save cart, track orders, and get exclusive offers.</p>
+            </div>
+            <div class="guest-actions">
+                <p style="margin:0; font-size:0.95rem; color:#fff;">Login/Register will be requested when you proceed to checkout.</p>
+            </div>
+        </div>
+
+        <!-- Dashboard section removed -->
+
+        <!-- Medicines Section (Hidden by default) -->
+        <section id="medicines-section" style="display: none;">
+            <div class="section-header">
+                <div>
+                    <h2><i class="fas fa-capsules"></i> Browse Medicines</h2>
+                    <p class="section-subtitle">Find your required medicines from our extensive catalog</p>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="medicine-search" placeholder="Search medicines...">
+                    <i class="fas fa-search"></i>
+                </div>
+            </div>
+
+            <div class="filters-section">
+                <div class="filter-options">
+                    <button class="filter-btn active" onclick="filterMedicines('all')">All Medicines</button>
+                    <button class="filter-btn" onclick="filterMedicines('in-stock')">In Stock</button>
+                    <button class="filter-btn" onclick="filterMedicines('prescription')">Prescription</button>
+                    <button class="filter-btn" onclick="filterMedicines('otc')">Over-the-Counter</button>
+                    <button class="filter-btn" onclick="filterMedicines('discount')">On Discount</button>
+                </div>
+                <!-- sort options removed as requested -->
+            </div>
+
+            <div class="medicine-grid" id="medicine-grid">
+                <!-- Medicines will be loaded here -->
+            </div>
+
+            <div id="medicine-loading" class="loading" style="display: none;">
+                <div class="loading-spinner"></div>
+                <p>Loading medicines...</p>
+            </div>
+        </section>
+
+        <!-- Prescriptions section removed -->
+
+        <!-- Orders Section -->
+        <section id="orders-section" style="display: none;">
+            <div class="section-header">
+                <div>
+                    <h2><i class="fas fa-shopping-bag"></i> My Orders</h2>
+                    <p class="section-subtitle">Track and manage your orders</p>
+                </div>
+                <button onclick="refreshOrders()" class="btn btn-secondary">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+
+            <div id="auth-required-orders" class="auth-required" style="display: none;">
+                <i class="fas fa-user-lock"></i>
+                <h3>Authentication Required</h3>
+                <p>You need to login or create an account to view your orders. Track order status, download receipts, and manage your purchase history.</p>
+                    <div class="auth-buttons">
+                        <p style="margin:0;">Please login at checkout to view your orders.</p>
+                    </div>
+            </div>
+
+            <div id="orders-container" class="card">
+                <div id="orders-list">
+                    <!-- Orders will be loaded here -->
+                </div>
+                <!-- orders debug panel removed -->
+            </div>
+        </section>
+
+        <!-- Cart Section -->
+        <section id="cart-section" style="display: none;">
+            <div class="section-header">
+                <div>
+                    <h2><i class="fas fa-shopping-cart"></i> Shopping Cart</h2>
+                    <p class="section-subtitle">Review your items before checkout</p>
+                </div>
+                <button onclick="clearCart()" class="btn btn-danger">
+                    <i class="fas fa-trash"></i> Clear Cart
+                </button>
+            </div>
+
+            <div id="auth-required-cart" class="auth-required" style="display: none;">
+                <i class="fas fa-user-lock"></i>
+                <h3>Complete Your Purchase</h3>
+                <p>You're almost there! Login or create an account to proceed with checkout. Your cart items will be saved.</p>
+                <div class="auth-buttons">
+                    <button onclick="showLoginModal()" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Login & Checkout
+                    </button>
+                    <button onclick="showRegisterModal()" class="btn btn-secondary">
+                        <i class="fas fa-user-plus"></i> Register & Checkout
+                    </button>
+                    <button onclick="continueAsGuest()" class="btn btn-outline">
+                        Continue as Guest
+                    </button>
+                </div>
+            </div>
+
+            <div class="cart-container">
+                <div class="cart-items card">
+                    <div id="cart-items-container">
+                        <div class="empty-cart">
+                            <i class="fas fa-shopping-cart"></i>
+                            <h3>Your cart is empty</h3>
+                            <p>Add some medicines to get started!</p>
+                            <button onclick="showSection('medicines')" class="btn btn-primary">
+                                Browse Medicines
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cart-summary card">
+                    <h3>Order Summary</h3>
+                    <div class="summary-details">
+                        <div class="summary-row">
+                            <span>Subtotal:</span>
+                            <span>$<span id="cart-subtotal">0.00</span></span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Tax (5%):</span>
+                            <span>$<span id="cart-tax">0.00</span></span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Shipping:</span>
+                            <span>$<span id="cart-shipping">2.99</span></span>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Total:</span>
+                            <span>$<span id="cart-total">0.00</span></span>
+                        </div>
+                    </div>
+
+                    <div class="checkout-actions">
+                        <button onclick="proceedToCheckout()" id="checkout-btn" class="btn btn-success" disabled>
+                            <i class="fas fa-credit-card"></i> Proceed to Checkout
+                        </button>
+                        <button onclick="showSection('medicines')" class="btn btn-outline">
+                            <i class="fas fa-capsules"></i> Continue Shopping
+                        </button>
+                    </div>
+                    
+                    <div class="security-notice">
+                        <i class="fas fa-shield-alt"></i>
+                        <small>Secure checkout • 100% safe payments</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Profile Section -->
+        <section id="profile-section" style="display: none;">
+            <div class="section-header">
+                <h2><i class="fas fa-user-circle"></i> My Profile</h2>
+            </div>
+
+            <div id="auth-required-profile" class="auth-required" style="display: none;">
+                <i class="fas fa-user-lock"></i>
+                <h3>Create Your Account</h3>
+                <p>Create an account to save your profile, track orders, and get personalized recommendations.</p>
+                <div class="auth-buttons">
+                    <p style="margin:0;">Profile actions require an account; please login at checkout if needed.</p>
+                </div>
+            </div>
+
+            <div id="profile-container" class="card" style="display: none;">
+                <!-- Profile will be loaded here -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-sign-in-alt"></i> Customer Login</h2>
+                <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="modal-login-form">
+                    <div class="form-group">
+                        <label for="login-email">
+                            <i class="fas fa-envelope"></i> Email Address
+                        </label>
+                        <input type="email" id="login-email" class="form-control" placeholder="your.email@example.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="login-password">
+                            <i class="fas fa-lock"></i> Password
+                        </label>
+                        <input type="password" id="login-password" class="form-control" placeholder="Enter your password" required>
+                    </div>
+
+                    <div class="form-group" style="text-align: right;">
+                        <a href="#" style="font-size: 0.9rem; color: var(--primary);">Forgot Password?</a>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">
+                        <i class="fas fa-sign-in-alt"></i> Login to Account
+                    </button>
+                </form>
+
+                <div class="demo-credentials" style="margin-top: 20px; text-align: center;">
+                    <strong>Demo Account:</strong> customer@example.com / demo123
+                </div>
+
+                <div class="modal-footer" style="margin-top: 20px; text-align: center;">
+                    <p>Don't have an account? <a href="#" onclick="switchToRegister()" style="color: var(--primary); font-weight: 600;">Register here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="register-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-user-plus"></i> Create Account</h2>
+                <button class="modal-close" onclick="closeRegisterModal()">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="modal-register-form">
+                    <div class="form-group">
+                        <label for="register-name">
+                            <i class="fas fa-user"></i> Full Name
+                        </label>
+                        <input type="text" id="register-name" class="form-control" placeholder="John Doe" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-email">
+                            <i class="fas fa-envelope"></i> Email Address
+                        </label>
+                        <input type="email" id="register-email" class="form-control" placeholder="john@example.com" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-phone">
+                            <i class="fas fa-phone"></i> Phone Number
+                        </label>
+                        <input type="tel" id="register-phone" class="form-control" placeholder="+92 300 1234567">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-password">
+                            <i class="fas fa-lock"></i> Password
+                        </label>
+                        <input type="password" id="register-password" class="form-control" placeholder="At least 6 characters" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-password-confirm">
+                            <i class="fas fa-lock"></i> Confirm Password
+                        </label>
+                        <input type="password" id="register-password-confirm" class="form-control" placeholder="Confirm your password" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-address">
+                            <i class="fas fa-map-marker-alt"></i> Address (Optional)
+                        </label>
+                        <textarea id="register-address" class="form-control" rows="2" placeholder="Your delivery address"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-success" style="width: 100%; padding: 12px;">
+                        <i class="fas fa-user-plus"></i> Create Account
+                    </button>
+                </form>
+
+                <div class="modal-footer" style="margin-top: 20px; text-align: center;">
+                    <p>Already have an account? <a href="#" onclick="switchToLogin()" style="color: var(--primary); font-weight: 600;">Login here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="payment-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-credit-card"></i> Complete Payment</h2>
+                <button class="modal-close" onclick="closePaymentModal()">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="order-summary card">
+                    <h3>Order Summary</h3>
+                    <p><strong>Order ID:</strong> <span id="payment-order-id">ORD-001</span></p>
+                    <p><strong>Customer:</strong> <span id="payment-customer">Guest</span></p>
+                    <p><strong>Delivery:</strong> <span id="payment-delivery">Standard (2-3 days)</span></p>
+                    <p><strong>Total Amount:</strong> <span style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">$<span id="payment-amount">0.00</span></span></p>
+                </div>
+
+                <div class="payment-methods">
+                    <h3>Select Payment Method</h3>
+                    <div class="payment-options">
+                        <div class="payment-option" onclick="selectPaymentMethod('cash')">
+                            <div class="payment-icon cash">
+                                <i class="fas fa-money-bill-wave"></i>
+                            </div>
+                            <div class="payment-text">
+                                <h4>Cash on Delivery</h4>
+                                <p>Pay with cash when you receive your order</p>
+                            </div>
+                        </div>
+                        
+                        <div class="payment-option" onclick="selectPaymentMethod('card')">
+                            <div class="payment-icon card">
+                                <i class="fas fa-credit-card"></i>
+                            </div>
+                            <div class="payment-text">
+                                <h4>Credit/Debit Card</h4>
+                                <p>Secure online payment</p>
+                            </div>
+                        </div>
+                        
+                        <div class="payment-option" onclick="selectPaymentMethod('wallet')">
+                            <div class="payment-icon wallet">
+                                <i class="fas fa-wallet"></i>
+                            </div>
+                            <div class="payment-text">
+                                <h4>Digital Wallet</h4>
+                                <p>Pay with mobile wallet</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="card-details" style="display: none;">
+                    <h3>Card Details</h3>
+                    <div class="form-group">
+                        <label for="card-name">Name on Card</label>
+                        <input type="text" id="card-name" class="form-control" placeholder="John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label for="card-number">Card Number</label>
+                        <input type="text" id="card-number" class="form-control" placeholder="1234 5678 9012 3456">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="card-expiry">Expiry Date</label>
+                            <input type="text" id="card-expiry" class="form-control" placeholder="MM/YY">
+                        </div>
+                        <div class="form-group">
+                            <label for="card-cvv">CVV</label>
+                            <input type="text" id="card-cvv" class="form-control" placeholder="123">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Guest checkout option -->
+                <div id="guest-checkout-note" class="guest-notice" style="display: none;">
+                    <i class="fas fa-info-circle"></i>
+                    <p>You're checking out as a guest. Creating an account lets you track this order and get future benefits.</p>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button onclick="closePaymentModal()" class="btn btn-secondary">Cancel</button>
+                <button onclick="processPayment()" id="confirm-payment-btn" class="btn btn-primary">
+                    <i class="fas fa-check"></i> Confirm & Place Order
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmation-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="confirmation-body">
+                <div class="confirmation-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h2>Order Confirmed!</h2>
+                <p>Thank you for your purchase.</p>
+                <p><strong>Order ID:</strong> <span id="confirmed-order-id">ORD-001</span></p>
+                <p><strong>Amount:</strong> $<span id="confirmed-amount">0.00</span></p>
+                <p>Your order has been placed successfully.</p>
+                
+                <div class="confirmation-actions">
+                    <button onclick="viewOrders()" class="btn btn-primary">
+                        <i class="fas fa-shopping-bag"></i> View Orders
+                    </button>
+                    <button onclick="continueShopping()" class="btn btn-secondary">
+                        <i class="fas fa-capsules"></i> Continue Shopping
+                    </button>
+                    <button onclick="downloadReceipt()" class="btn btn-outline">
+                        <i class="fas fa-receipt"></i> Download Receipt
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Prescription Modal -->
+    <div id="prescription-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-prescription"></i> Submit New Prescription</h2>
+                <button class="modal-close" onclick="closePrescriptionModal()">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="new-prescription-form">
+                    <div class="form-group">
+                        <label for="patient-name">Patient Name</label>
+                        <input type="text" id="patient-name" class="form-control" value="" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="doctor-name">Doctor's Name</label>
+                        <input type="text" id="doctor-name" class="form-control" placeholder="Dr. Smith" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="prescription-date">Prescription Date</label>
+                        <input type="date" id="prescription-date" class="form-control" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="prescription-details">Prescription Details</label>
+                        <textarea id="prescription-details" class="form-control" rows="6" 
+                                  placeholder="Enter medicine names, dosage, frequency, etc.
+Example:
+- Amoxicillin 500mg: 1 tablet 3 times daily for 7 days
+- Paracetamol 500mg: as needed for fever" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="upload-prescription">Upload Prescription (Optional)</label>
+                        <input type="file" id="upload-prescription" class="form-control" accept="image/*,.pdf">
+                    </div>
+                </form>
+            </div>
+            
+            <div class="modal-footer">
+                <button onclick="closePrescriptionModal()" class="btn btn-secondary">Cancel</button>
+                <button onclick="submitPrescription()" class="btn btn-primary">
+                    <i class="fas fa-paper-plane"></i> Submit Prescription
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="main-footer">
+        <p>© 2023 PharmaCare - Customer Portal. Secure & Convenient Medicine Shopping.</p>
+        <div class="footer-links">
+            <a href="#"><i class="fas fa-shield-alt"></i> Privacy Policy</a>
+            <a href="#"><i class="fas fa-file-contract"></i> Terms of Service</a>
+            <a href="#"><i class="fas fa-headset"></i> Customer Support</a>
+        </div>
+    </footer>
+
+    <!-- Include API Service -->
+    <script src="api-service.js"></script>
+    <script src="customer.js"></script>
+</body>
+</html>

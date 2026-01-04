@@ -1,0 +1,19 @@
+/* Pharmacist dashboard styles: import cashier layout then add small overrides */
+@import url('cashier.css');
+
+.pharmacist body { }
+
+/* Neutralize full-width page-header behavior and style header similar to cashier */
+.pharmacist .page-header, .pharmacist .page-header .container { display:none; }
+.pharmacist .main-header { background: linear-gradient(135deg, #2c3e50, #3498db); color: #fff; padding: 12px 0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.pharmacist .header-content { max-width: 1200px; margin: 0 auto; padding: 0 20px; display:flex; justify-content:space-between; align-items:center; }
+
+/* Make content area nicely spaced */
+.pharmacist #main-content { margin-top: 12px; }
+
+/* Reuse button/badge styles from cashier */
+.pharmacist .badge { display:inline-block; padding:6px 10px; border-radius:999px; font-weight:700; }
+
+@media (max-width: 900px) {
+  .pharmacist .header-content { padding: 0 12px; }
+}

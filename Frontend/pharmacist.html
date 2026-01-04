@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacist Dashboard - PharmaCare</title>
+    <!-- Add this inside <head> section -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pharmacist.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="pharmacist">
+    <div class="container">
+        <header class="main-header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <h1>Pharmacist Dashboard</h1>
+                </div>
+                <nav class="main-nav">
+                    <ul>
+                        <li><a href="#" onclick="loadPendingPrescriptions()"><i class="fas fa-prescription"></i> Prescriptions</a></li>
+                        <li><a href="#" onclick="loadInventory()"><i class="fas fa-boxes"></i> Inventory</a></li>
+                        <li><a href="#" onclick="showProfile()"><i class="fas fa-user-circle"></i> Profile</a></li>
+                        <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </header>
+
+        <main id="main-content">
+            <div class="welcome-section">
+                <h2>Welcome, Pharmacist!</h2>
+                <p>Verify prescriptions and manage medicine inventory</p>
+                
+                <div class="stats-cards">
+                    <div class="card text-center">
+                        <h3 id="pendingCount">0</h3>
+                        <p>Pending Prescriptions</p>
+                    </div>
+                    <div class="card text-center">
+                        <h3 id="lowStockCount">0</h3>
+                        <p>Low Stock Items</p>
+                    </div>
+                    <div class="card text-center">
+                        <h3 id="verifiedCount">0</h3>
+                        <p>Verified Today</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="pharmacist-content">
+                <!-- Content will be loaded here by JavaScript -->
+            </div>
+        </main>
+
+        <footer class="main-footer">
+            <p>© 2023 PharmaCare Management System - Pharmacist Portal</p>
+        </footer>
+    </div>
+
+    <script src="api-service.js"></script>
+    <script src="script.js"></script>
+    <script>
+        // Pharmacist-specific functions
+        function loadPendingPrescriptions() {
+            const content = document.getElementById('pharmacist-content');
+            content.innerHTML = `
+                <div class="card">
+                    <h2>Pending Prescriptions</h2>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Prescription ID</th>
+                                    <th>Patient</th>
+                                    <!--<th>Doctor</th>-->
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prescriptionsTable">
+                                <!-- Loaded by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            loadPrescriptionsTable();
+            updateStats();
+        }
+        
+        async function loadPrescriptionsTable() {
+            const tbody = document.getElementById('prescriptionsTable');
+            
+            try {
+                // Use the new getPharmacistPrescriptions function from updated api-service.js
+                const res = await api.getPharmacistPrescriptions();
+                let pendingPrescriptions = [];
+                
+                if (res && res.success) {
+                    pendingPrescriptions = res.prescriptions || [];
+                }
+                
+                if (pendingPrescriptions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No pending prescriptions</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = pendingPrescriptions.map(p => `
+                    <tr>
+                        <td>${p.prescriptionId || 'PRES-' + p.id}</td>
+                        <td>${p.patientName || 'Patient'}</td>
+                        <!--<td>${p.doctorName || 'Doctor'}</td>-->
+                        <td>${new Date(p.date).toLocaleDateString()}</td>
+                        <td><span class="badge badge-warning">${p.status}</span></td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="verifyPrescriptionPharma('${p.prescriptionId || p.id}')">
+                                <i class="fas fa-check"></i> Verify
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="viewPrescriptionDetailsPharma('${p.id}')">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load prescriptions:', err);
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Error loading prescriptions</td></tr>';
+            }
+        }
+        
+        async function verifyPrescriptionPharma(prescriptionId) {
+            // Save notification for customer
+localStorage.setItem(
+    'customerNotification',
+    JSON.stringify({
+        type: 'success',
+        message: 'Your prescription has been verified by the pharmacist.',
+        timestamp: Date.now()
+    })
+);
+
+            try {
+                // Use the new verifyPrescriptionPharma function from updated api-service.js
+                const res = await api.verifyPrescriptionPharma(prescriptionId, 'Verified');
+                if (res.success) {
+                    alert('Prescription verified successfully!');
+                    loadPrescriptionsTable();
+                    updateStats();
+                } else {
+                    alert('Failed to verify prescription: ' + (res.message || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Error verifying prescription:', error);
+                alert('Error verifying prescription');
+            }
+        }
+        
+        async function viewPrescriptionDetailsPharma(prescriptionId) {
+            try {
+                // Get prescriptions from local storage
+                let prescriptions = JSON.parse(localStorage.getItem('pharmacist_prescriptions')) || [];
+                const prescription = prescriptions.find(p => p.id == prescriptionId || p.prescriptionId == prescriptionId);
+                
+                if (!prescription) {
+                    alert('Prescription not found');
+                    return;
+                }
+
+                const modal = document.createElement('div');
+                // mark overlay so we can reliably remove it later
+                modal.className = 'prescription-modal-overlay';
+                modal.style.cssText = `
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: rgba(0,0,0,0.5);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 1000;
+                `;
+                
+                modal.innerHTML = `
+                    <div style="background: white; padding: 2rem; border-radius: 10px; max-width: 600px; width: 95%; max-height: 80vh; overflow-y: auto;">
+                        <h2 style="position:relative;">Prescription Details
+                            <button aria-label="Close" title="Close" data-modal-close style="position:absolute; right:0; top:-6px; border:0; background:transparent; font-size:28px; line-height:1; cursor:pointer;">&times;</button>
+                        </h2>
+                        <div class="prescription-details">
+                            <p><strong>Prescription ID:</strong> ${prescription.prescriptionId || 'PRES-' + prescription.id}</p>
+                            <p><strong>Order ID:</strong> ${prescription.orderId || 'N/A'}</p>
+                            <p><strong>Patient:</strong> ${prescription.patientName || 'Patient'}</p>
+                            ${prescription.doctorName === 'Online Order' ? `<p><strong>Source:</strong> Online Order</p>` : `<p><strong>Doctor:</strong> ${prescription.doctorName || 'Doctor'}</p>`}
+                            <p><strong>Date:</strong> ${new Date(prescription.date).toLocaleDateString()}</p>
+                            <p><strong>Status:</strong> <span class="badge badge-${prescription.status === 'Verified' ? 'success' : 'warning'}">${prescription.status}</span></p>
+                            <p><strong>Customer Contact:</strong> ${prescription.customerContact || 'N/A'}</p>
+                        </div>
+                        <hr>
+                        <h3>Prescription Details:</h3>
+                        <pre style="white-space: pre-wrap; background: #f5f5f5; padding: 15px; border-radius: 5px;">${prescription.details || 'No details provided'}</pre>
+                        
+                        ${prescription.medicines && prescription.medicines.length > 0 ? `
+                        <h3>Medicines:</h3>
+                        <div class="table-container" style="max-height: 200px; overflow-y: auto;">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Medicine</th>
+                                        <th>Quantity</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${prescription.medicines.map(item => `
+                                        <tr>
+                                            <td>${item.name || 'Unknown Medicine'}</td>
+                                            <td>${item.quantity || 1}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        ` : ''}
+                        
+                        ${prescription.verifiedBy ? `
+                        <hr>
+                        <h3>Verification Details:</h3>
+                        <p><strong>Verified By:</strong> ${prescription.verifiedBy}</p>
+                        <p><strong>Verified Date:</strong> ${new Date(prescription.verifiedDate).toLocaleString()}</p>
+                        ` : ''}
+                        
+                        <div style="margin-top: 2rem; text-align: right;">
+                            <button class="btn btn-primary" onclick="checkReceiptForPrescription('${prescription.prescriptionId || prescription.id}', this)">Check Receipt</button>
+                            ${!prescription.verifiedBy ? `<button class="btn btn-success" onclick="verifyPrescriptionPharma('${prescription.prescriptionId || prescription.id}')">Verify</button>` : ''}
+                            ${(prescription.status === 'Verified' || prescription.verifiedBy) ? `<button class="btn btn-warning" onclick="dispensePrescription('${prescription.prescriptionId || prescription.id}', this)">Dispense Medicines</button>` : ''}
+                            ${prescription.receiptVerified || prescription.status === 'Dispensed' ? `<button class="btn btn-info" data-give-btn onclick="giveOrderToCustomer('${prescription.prescriptionId || prescription.id}', this)">${prescription.given ? 'Given' : 'Give Order'}</button>` : `<button class="btn btn-info" data-give-btn disabled>Give Order</button>`}
+                            <button data-modal-close class="btn btn-secondary">Close</button>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(modal);
+
+                // Attach reliable close handlers: buttons, overlay click, and ESC key
+                try {
+                    // Buttons with data-modal-close
+                    const closeButtons = modal.querySelectorAll('[data-modal-close]');
+                    closeButtons.forEach(btn => btn.addEventListener('click', () => modal.remove()));
+
+                    // Click outside content (on the overlay) closes modal
+                    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+
+                    // ESC key closes modal
+                    const escHandler = (e) => { if (e.key === 'Escape') { modal.remove(); document.removeEventListener('keydown', escHandler); } };
+                    document.addEventListener('keydown', escHandler);
+                } catch (e) { console.error('Failed to attach modal close handlers', e); }
+            } catch (error) {
+                console.error('Error viewing prescription details:', error);
+                alert('Error loading prescription details');
+            }
+
+        // Close helper for prescription modal
+        function closePrescriptionModal(el) {
+            try {
+                if (!el) return;
+                const overlay = el.closest('.prescription-modal-overlay');
+                if (overlay) {
+                    overlay.remove();
+                    return;
+                }
+                // Fallback: remove nearest fixed-position overlay
+                const fallback = el.closest('div[style*="position: fixed"]');
+                if (fallback) fallback.remove();
+            } catch (e) { console.error('closePrescriptionModal failed', e); }
+        }
+        }
+        
+        // Pharmacist helper: check receipt/payment associated with a prescription
+        async function checkReceiptForPrescription(prescriptionId, btnEl) {
+            try {
+                let prescriptions = JSON.parse(localStorage.getItem('pharmacist_prescriptions')) || [];
+                const prescription = prescriptions.find(p => p.id == prescriptionId || p.prescriptionId == prescriptionId);
+                if (!prescription) { alert('Prescription not found'); return; }
+
+                const orderId = prescription.orderId || prescription.order_id || null;
+                if (!orderId) { alert('No associated order/receipt found'); return; }
+
+                // Look for the order in multiple keys
+                const searchKeys = ['cashier-completed-orders', 'orders', 'customer-portal-orders', 'customer-orders', 'manager_orders'];
+                let found = null;
+                for (const key of searchKeys) {
+                    try {
+                        const arr = JSON.parse(localStorage.getItem(key) || '[]');
+                        if (!arr || arr.length === 0) continue;
+                        found = arr.find(o => String(o.orderId || o.id || o.receiptNo) === String(orderId) || String(o.receiptNo) === String(orderId));
+                        if (found) break;
+                    } catch (e) { continue; }
+                }
+
+                if (!found) {
+                    alert('Receipt/order not found in records. Payment may be pending.');
+                    return;
+                }
+
+                // Show basic receipt details and payment method
+                const details = `Order: ${found.orderId || found.id || found.receiptNo}\nAmount: $${(found.amount || found.total || found.subtotal || 0).toFixed ? (Number(found.amount || found.total || found.subtotal || 0).toFixed(2)) : (found.amount || found.total || found.subtotal)}\nPayment: ${found.paymentMethod || found.payment_method || found.paymentMethodLabel || 'Unknown'}\nStatus: ${found.status || found.state || 'Unknown'}`;
+                alert(details);
+
+                // mark that the prescription has a matching paid receipt (add flag)
+                prescription.receiptVerified = true;
+                prescription.matchedOrder = found.orderId || found.id || found.receiptNo || null;
+
+                localStorage.setItem('pharmacist_prescriptions', JSON.stringify(prescriptions));
+
+                if (btnEl) {
+                    btnEl.textContent = 'Receipt OK';
+                    btnEl.disabled = true;
+                    try {
+                        const giveBtn = btnEl.closest('div').querySelector('[data-give-btn]');
+                        if (giveBtn) {
+                            giveBtn.disabled = false;
+                            giveBtn.textContent = prescription.given ? 'Given' : 'Give Order';
+                        }
+                    } catch (e) {}
+                }
+
+                // If not yet verified, offer to verify now
+                if (!prescription.verifiedBy) {
+                    if (confirm('Receipt is present. Do you want to verify the prescription now?')) {
+                        await verifyPrescriptionPharma(prescription.prescriptionId || prescription.id);
+                    }
+                }
+
+                // Offer to give order to customer now (after receipt is checked)
+                if (!prescription.given) {
+                    if (confirm('Receipt is present. Do you want to give the order to the customer now and notify them?')) {
+                        await giveOrderToCustomer(prescription.prescriptionId || prescription.id, btnEl);
+                    }
+                }
+
+            } catch (e) {
+                console.error('checkReceiptForPrescription failed', e);
+                alert('Failed to check receipt');
+            }
+        }
+
+        // Dispense medicines for a verified prescription
+        async function dispensePrescription(prescriptionId, btnEl) {
+            try {
+                let prescriptions = JSON.parse(localStorage.getItem('pharmacist_prescriptions')) || [];
+                const idx = prescriptions.findIndex(p => p.id == prescriptionId || p.prescriptionId == prescriptionId);
+                if (idx === -1) { alert('Prescription not found'); return; }
+
+                const prescription = prescriptions[idx];
+
+                // Require verification first
+                if (prescription.status !== 'Verified' && !prescription.verifiedBy && !prescription.receiptVerified) {
+                    if (!confirm('Prescription not verified. Are you sure you want to dispense?')) return;
+                }
+
+                // Update medicine stock
+                let meds = JSON.parse(localStorage.getItem('medicines') || '[]');
+                (prescription.medicines || []).forEach(item => {
+                    const name = item.name || item;
+                    const qty = Number(item.quantity || 1);
+                    const med = meds.find(m => String(m.name) === String(name) || String(m.id) === String(item.id));
+                    if (med) {
+                        med.stock = Math.max(0, (med.stock || 0) - qty);
+                    }
+                });
+                localStorage.setItem('medicines', JSON.stringify(meds));
+                if (typeof notifyMedicinesUpdated === 'function') notifyMedicinesUpdated();
+
+                // Mark prescription as dispensed
+                prescription.status = 'Dispensed';
+                prescription.dispensedBy = JSON.parse(localStorage.getItem('user') || '{}').name || 'Pharmacist';
+                prescription.dispensedAt = new Date().toISOString();
+
+                prescriptions[idx] = prescription;
+                localStorage.setItem('pharmacist_prescriptions', JSON.stringify(prescriptions));
+
+                // Update manager orders if present
+                try {
+                    const managerOrders = JSON.parse(localStorage.getItem('manager_orders') || '[]');
+                    const orderIdx = managerOrders.findIndex(o => o.orderId == prescription.orderId || o.id == prescription.orderId);
+                    if (orderIdx !== -1) {
+                        managerOrders[orderIdx].prescriptionStatus = 'Dispensed';
+                        managerOrders[orderIdx].status = 'Completed';
+                        localStorage.setItem('manager_orders', JSON.stringify(managerOrders));
+                    }
+                } catch (e) {}
+
+                // Also update `orders` and `cashier-completed-orders` records where applicable
+                try {
+                    let orders = JSON.parse(localStorage.getItem('orders') || '[]');
+                    const oidx = orders.findIndex(o => String(o.orderId) === String(prescription.orderId) || String(o.id) === String(prescription.orderId) || String(o.receiptNo) === String(prescription.orderId));
+                    if (oidx !== -1) {
+                        orders[oidx].status = 'Completed';
+                        orders[oidx].dispensedBy = prescription.dispensedBy;
+                        localStorage.setItem('orders', JSON.stringify(orders));
+                    }
+                } catch (e) {}
+
+                try {
+                    let completed = JSON.parse(localStorage.getItem('cashier-completed-orders') || '[]');
+                    const cidx = completed.findIndex(o => String(o.orderId) === String(prescription.orderId) || String(o.id) === String(prescription.orderId) || String(o.receiptNo) === String(prescription.orderId));
+                    if (cidx !== -1) {
+                        completed[cidx].status = 'Completed';
+                        completed[cidx].dispensedBy = prescription.dispensedBy;
+                        localStorage.setItem('cashier-completed-orders', JSON.stringify(completed));
+                    }
+                } catch (e) {}
+
+                // Provide feedback
+                alert('Medicines dispensed and stock updated');
+                if (btnEl) {
+                    btnEl.textContent = 'Dispensed';
+                    btnEl.disabled = true;
+                }
+
+                // Notify customer (if possible)
+                try {
+                    const payload = { prescriptionId: prescription.prescriptionId || prescription.id, orderId: prescription.orderId || null, dispensedBy: prescription.dispensedBy, dispensedAt: prescription.dispensedAt };
+                    localStorage.setItem('prescription_dispensed', JSON.stringify(payload));
+                } catch (e) { /* ignore */ }
+
+                loadPrescriptionsTable();
+                updateStats();
+
+            } catch (e) {
+                console.error('dispensePrescription failed', e);
+                alert('Failed to dispense medicines');
+            }
+        }
+
+        // Mark order as given to customer and notify customer via storage event
+        async function giveOrderToCustomer(prescriptionId, btnEl) {
+            try {
+                let prescriptions = JSON.parse(localStorage.getItem('pharmacist_prescriptions')) || [];
+                const idx = prescriptions.findIndex(p => p.id == prescriptionId || p.prescriptionId == prescriptionId);
+                if (idx === -1) { alert('Prescription not found'); return; }
+                const prescription = prescriptions[idx];
+
+                // Ensure receipt verification or dispensing occurred
+                if (!prescription.receiptVerified && prescription.status !== 'Dispensed' && !prescription.verifiedBy) {
+                    if (!confirm('This prescription has no verified receipt. Are you sure you want to mark as given?')) return;
+                }
+
+                prescription.given = true;
+                prescription.givenBy = JSON.parse(localStorage.getItem('user') || '{}').name || 'Pharmacist';
+                prescription.givenAt = new Date().toISOString();
+                prescription.status = 'Given';
+
+                prescriptions[idx] = prescription;
+                localStorage.setItem('pharmacist_prescriptions', JSON.stringify(prescriptions));
+
+                // Update related orders to reflect given status
+                try {
+                    const managerOrders = JSON.parse(localStorage.getItem('manager_orders') || '[]');
+                    const moIdx = managerOrders.findIndex(o => String(o.orderId) === String(prescription.orderId) || String(o.id) === String(prescription.orderId));
+                    if (moIdx !== -1) {
+                        managerOrders[moIdx].prescriptionStatus = 'Given';
+                        managerOrders[moIdx].status = 'Completed';
+                        localStorage.setItem('manager_orders', JSON.stringify(managerOrders));
+                    }
+                } catch (e) {}
+
+                try {
+                    let orders = JSON.parse(localStorage.getItem('orders') || '[]');
+                    const oidx = orders.findIndex(o => String(o.orderId) === String(prescription.orderId) || String(o.id) === String(prescription.orderId) || String(o.receiptNo) === String(prescription.orderId));
+                    if (oidx !== -1) {
+                        orders[oidx].prescriptionStatus = 'Given';
+                        orders[oidx].status = 'Completed';
+                        localStorage.setItem('orders', JSON.stringify(orders));
+                    }
+                } catch (e) {}
+
+                try {
+                    let completed = JSON.parse(localStorage.getItem('cashier-completed-orders') || '[]');
+                    const cidx = completed.findIndex(o => String(o.orderId) === String(prescription.orderId) || String(o.id) === String(prescription.orderId) || String(o.receiptNo) === String(prescription.orderId));
+                    if (cidx !== -1) {
+                        completed[cidx].prescriptionStatus = 'Given';
+                        completed[cidx].status = 'Completed';
+                        localStorage.setItem('cashier-completed-orders', JSON.stringify(completed));
+                    }
+                } catch (e) {}
+
+                if (btnEl) { btnEl.textContent = 'Given'; btnEl.disabled = true; }
+
+                // Notify customer (include customer contact for reliable matching)
+                try {
+                    const payload = {
+                        prescriptionId: prescription.prescriptionId || prescription.id,
+                        orderId: prescription.orderId || null,
+                        customer: prescription.customerContact || prescription.customer || null,
+                        givenBy: prescription.givenBy,
+                        givenAt: prescription.givenAt,
+                        message: 'Your order is ready for pickup',
+                        ts: Date.now()
+                    };
+                    localStorage.setItem('prescription_given', JSON.stringify(payload));
+                } catch (e) {}
+
+                loadPrescriptionsTable();
+                updateStats();
+                alert('Order marked as given and customer notified.');
+            } catch (e) {
+                console.error('giveOrderToCustomer failed', e);
+                alert('Failed to mark order as given');
+            }
+        }
+
+        function loadInventory() {
+            const content = document.getElementById('pharmacist-content');
+            content.innerHTML = `
+                <div class="card">
+                    <h2>Medicine Inventory</h2>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Medicine Name</th>
+                                    <th>Category</th>
+                                    <th>Stock</th>
+                                    <th>Price</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTable">
+                                <!-- Loaded by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            loadInventoryTable();
+        }
+        
+        async function loadInventoryTable() {
+            try {
+                // Prefer the live `medicines` from localStorage (manager updates) when available,
+                // otherwise fall back to API result.
+                const localMedsRaw = localStorage.getItem('medicines');
+                let medicines = [];
+                if (localMedsRaw) {
+                    try { medicines = JSON.parse(localMedsRaw); } catch (e) { medicines = []; }
+                }
+                if (!medicines || medicines.length === 0) {
+                    const res = await api.getMedicines();
+                    medicines = res && res.medicines ? res.medicines : (JSON.parse(localStorage.getItem('medicines')) || []);
+                }
+                
+                const tbody = document.getElementById('inventoryTable');
+                
+                tbody.innerHTML = medicines.map(med => `
+                    <tr>
+                        <td>${med.name}</td>
+                        <td>${med.category}</td>
+                        <td>${med.stock}</td>
+                        <td>$${med.price.toFixed(2)}</td>
+                        <td>
+                            <span class="badge ${med.stock === 0 ? 'badge-danger' : med.stock < 20 ? 'badge-warning' : 'badge-success'}">
+                                ${med.stock === 0 ? 'Out of Stock' : med.stock < 20 ? 'Low Stock' : 'In Stock'}
+                            </span>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading inventory:', error);
+                const tbody = document.getElementById('inventoryTable');
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Error loading inventory</td></tr>';
+            }
+        }
+        
+        async function updateStats() {
+            try {
+                // Get pending prescriptions count
+                const res = await api.getPharmacistPrescriptions();
+                const pendingCount = res && res.success ? res.prescriptions.length : 0;
+                
+                // Get low stock count
+                const medRes = await api.getMedicines();
+                const medicines = medRes && medRes.medicines ? medRes.medicines : (JSON.parse(localStorage.getItem('medicines')) || []);
+                const lowStockCount = medicines.filter(m => m.stock < 20 && m.stock > 0).length;
+                
+                // Get verified today count
+                let prescriptions = JSON.parse(localStorage.getItem('pharmacist_prescriptions')) || [];
+                const today = new Date().toDateString();
+                const verifiedToday = prescriptions.filter(p => 
+                    p.status === 'Verified' && 
+                    new Date(p.verifiedDate).toDateString() === today
+                ).length;
+                
+                document.getElementById('pendingCount').textContent = pendingCount;
+                document.getElementById('lowStockCount').textContent = lowStockCount;
+                document.getElementById('verifiedCount').textContent = verifiedToday;
+            } catch (error) {
+                console.error('Error updating stats:', error);
+                
+                // Fallback to local storage
+                const prescriptions = JSON.parse(localStorage.getItem('pharmacist_prescriptions')) || [];
+                const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+                
+                const pendingCount = prescriptions.filter(p => p.status === 'Pending Verification').length;
+                const lowStockCount = medicines.filter(m => m.stock < 20 && m.stock > 0).length;
+                const today = new Date().toDateString();
+                const verifiedToday = prescriptions.filter(p => 
+                    p.status === 'Verified' && 
+                    new Date(p.verifiedDate).toDateString() === today
+                ).length;
+                
+                document.getElementById('pendingCount').textContent = pendingCount;
+                document.getElementById('lowStockCount').textContent = lowStockCount;
+                document.getElementById('verifiedCount').textContent = verifiedToday;
+            }
+        }
+        
+        function showProfile() {
+            const content = document.getElementById('pharmacist-content');
+            content.innerHTML = `
+                <div class="card profile-card">
+                    <div class="profile-header">
+                        <div class="profile-avatar"><i class="fas fa-user-circle"></i></div>
+                        <div class="profile-info">
+                            <h3 id="profile-name">Dr. Sarah Johnson</h3>
+                            <p class="role">Pharmacist</p>
+                            <p class="employee-id">License: <span id="profile-id">PH-123456</span></p>
+                        </div>
+                    </div>
+
+                    <div class="profile-details">
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-envelope"></i> Email:</span>
+                            <span class="detail-value" id="profile-email">pharmacist@pharmacare.com</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-phone"></i> Phone:</span>
+                            <span class="detail-value" id="profile-phone">+1 234 567 8901</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-clock"></i> Shift:</span>
+                            <span class="detail-value" id="profile-shift">9:00 AM - 6:00 PM</span>
+                        </div>
+                    </div>
+
+                    <div class="profile-stats">
+                        <div class="stat-box">
+                            <h4>Pending Prescriptions</h4>
+                            <p class="stat-number" id="profile-pending">0</p>
+                        </div>
+                        <div class="stat-box">
+                            <h4>Low Stock Items</h4>
+                            <p class="stat-number" id="profile-lowstock">0</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Update stats
+            updateProfileStats();
+        }
+        
+        async function updateProfileStats() {
+            try {
+                // Get pending prescriptions count
+                const res = await api.getPharmacistPrescriptions();
+                const pendingCount = res && res.success ? res.prescriptions.length : 0;
+                
+                // Get low stock count
+                const medRes = await api.getMedicines();
+                const medicines = medRes && medRes.medicines ? medRes.medicines : (JSON.parse(localStorage.getItem('medicines')) || []);
+                const lowStockCount = medicines.filter(m => m.stock < 20 && m.stock > 0).length;
+                
+                document.getElementById('profile-pending').textContent = pendingCount;
+                document.getElementById('profile-lowstock').textContent = lowStockCount;
+            } catch (error) {
+                console.error('Error updating profile stats:', error);
+                
+                // Fallback to local storage
+                const prescriptions = JSON.parse(localStorage.getItem('pharmacist_prescriptions')) || [];
+                const medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+                
+                const pendingCount = prescriptions.filter(p => p.status === 'Pending Verification').length;
+                const lowStockCount = medicines.filter(m => m.stock < 20 && m.stock > 0).length;
+                
+                document.getElementById('profile-pending').textContent = pendingCount;
+                document.getElementById('profile-lowstock').textContent = lowStockCount;
+            }
+        }
+        
+        // Load pending prescriptions by default
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPendingPrescriptions();
+            updateStats();
+        });
+        
+        // Logout function
+        function logout() {
+            api.logout();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier Dashboard - PharmaCare</title>
+    <!-- Add this inside <head> section -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="supplier.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="supplier">
+    <div class="container">
+        <header class="main-header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <h1>Supplier Dashboard</h1>
+                </div>
+                <nav class="main-nav">
+                    <ul>
+                        <li><a href="#" onclick="loadOrders()"><i class="fas fa-clipboard-list"></i> Orders</a></li>
+                        <li><a href="#" onclick="loadProducts()"><i class="fas fa-box"></i> Products</a></li>
+                        <li><a href="#" onclick="loadDeliveries()"><i class="fas fa-truck"></i> Deliveries</a></li>
+                        <li><a href="#" onclick="showProfile()"><i class="fas fa-user-circle"></i> Profile</a></li>
+                        <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </header>
+
+        <main id="main-content">
+            <div class="welcome-section">
+                <h2>Welcome, Supplier!</h2>
+                <p>Manage orders and deliveries for the pharmacy</p>
+                
+                <div class="stats-cards">
+                    <div class="card text-center">
+                        <h3 id="pendingOrders">0</h3>
+                        <p>Pending Orders</p>
+                    </div>
+                    <div class="card text-center">
+                        <h3 id="completedDeliveries">0</h3>
+                        <p>Completed Deliveries</p>
+                    </div>
+                    <div class="card text-center">
+                        <h3 id="totalProducts">0</h3>
+                        <p>Total Products</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="supplier-content">
+                <!-- Content will be loaded here by JavaScript -->
+            </div>
+        </main>
+
+        <footer class="main-footer">
+            <p>© 2023 PharmaCare Management System - Supplier Portal</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Supplier-specific functions
+        
+        // ADD THE LOGOUT FUNCTION HERE
+        function logout() {
+            if (confirm('Log out?')) {
+                window.location.href = 'index.html'; // Change to your login page
+            }
+        }
+        
+        function loadOrders() {
+            const content = document.getElementById('supplier-content');
+            content.innerHTML = `
+                <div class="card">
+                    <h2>Recent Orders</h2>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Pharmacy</th>
+                                    <th>Product</th>
+                                    <th>Quantity</th>
+                                    <th>Order Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTable">
+                                <!-- Loaded by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            loadSupplierOrders();
+            updateStats();
+        }
+        
+        function loadSupplierOrders() {
+            // Sample supplier orders
+            const supplierOrders = [
+                { id: 1, pharmacy: 'PharmaCare Main', product: 'Amoxicillin 500mg', quantity: 100, orderDate: '2023-10-15', status: 'Pending' },
+                { id: 2, pharmacy: 'PharmaCare Main', product: 'Paracetamol 500mg', quantity: 200, orderDate: '2023-10-14', status: 'Processing' },
+                { id: 3, pharmacy: 'PharmaCare Main', product: 'Cetirizine 10mg', quantity: 150, orderDate: '2023-10-13', status: 'Shipped' },
+                { id: 4, pharmacy: 'PharmaCare Main', product: 'Omeprazole 20mg', quantity: 80, orderDate: '2023-10-12', status: 'Delivered' },
+                { id: 5, pharmacy: 'PharmaCare Branch', product: 'Metformin 850mg', quantity: 120, orderDate: '2023-10-11', status: 'Delivered' }
+            ];
+            
+            const tbody = document.getElementById('ordersTable');
+            tbody.innerHTML = supplierOrders.map(order => `
+                <tr>
+                    <td>SUP-ORD-${order.id}</td>
+                    <td>${order.pharmacy}</td>
+                    <td>${order.product}</td>
+                    <td>${order.quantity}</td>
+                    <td>${order.orderDate}</td>
+                    <td>
+                        <span class="badge ${getSupplierStatusBadge(order.status)}">
+                            ${order.status}
+                        </span>
+                    </td>
+                    <td>
+                        ${order.status === 'Pending' ? `
+                            <button class="btn btn-primary btn-sm" onclick="processOrder(${order.id})">
+                                <i class="fas fa-cog"></i> Process
+                            </button>
+                        ` : ''}
+                        ${order.status === 'Processing' ? `
+                            <button class="btn btn-success btn-sm" onclick="shipOrder(${order.id})">
+                                <i class="fas fa-shipping-fast"></i> Ship
+                            </button>
+                        ` : ''}
+                        ${order.status === 'Shipped' ? `
+                            <button class="btn btn-success btn-sm" onclick="deliverOrder(${order.id})">
+                                <i class="fas fa-check"></i> Deliver
+                            </button>
+                        ` : ''}
+                        <button class="btn btn-secondary btn-sm" onclick="viewOrderDetails(${order.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function getSupplierStatusBadge(status) {
+            switch(status) {
+                case 'Pending': return 'badge-warning';
+                case 'Processing': return 'badge-primary';
+                case 'Shipped': return 'badge-info';
+                case 'Delivered': return 'badge-success';
+                default: return 'badge-secondary';
+            }
+        }
+        
+        function processOrder(orderId) {
+            if (confirm('Start processing this order?')) {
+                // In real app, update order status in backend
+                alert('Order processing started. Preparing items for shipping.');
+                loadOrders();
+            }
+        }
+        
+        function shipOrder(orderId) {
+            const trackingNumber = prompt('Enter tracking number for shipment:');
+            if (trackingNumber) {
+                alert(`Order shipped! Tracking number: ${trackingNumber}`);
+                loadOrders();
+            }
+        }
+        
+        function deliverOrder(orderId) {
+            if (confirm('Mark this order as delivered?')) {
+                // Update pharmacy inventory in real app
+                alert('Order marked as delivered. Pharmacy inventory will be updated.');
+                loadOrders();
+            }
+        }
+        
+        function viewOrderDetails(orderId) {
+            const orderDetails = `
+                Order ID: SUP-ORD-${orderId}
+                Pharmacy: PharmaCare Main
+                Order Date: 2023-10-15
+                Status: Pending
+                
+                Items:
+                - Amoxicillin 500mg: 100 units
+                - Shipping Address: 123 Pharmacy St, City
+                - Contact: Pharmacy Manager
+                - Notes: Regular delivery
+            `;
+            
+            alert(orderDetails);
+        }
+        
+        function loadProducts() {
+            const content = document.getElementById('supplier-content');
+            content.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Product Catalog</h2>
+                        <button class="btn btn-primary" onclick="showAddProductModal()">
+                            <i class="fas fa-plus"></i> Add Product
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Product Name</th>
+                                    <th>Category</th>
+                                    <th>Price/Unit</th>
+                                    <th>Stock</th>
+                                    <th>Min Order</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productsTable">
+                                <!-- Loaded by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            loadProductsTable();
+        }
+        
+        function loadProductsTable() {
+            const products = [
+                { id: 1, name: 'Amoxicillin 500mg', category: 'Antibiotic', price: 15.99, stock: 5000, minOrder: 50 },
+                { id: 2, name: 'Paracetamol 500mg', category: 'Pain Relief', price: 3.99, stock: 10000, minOrder: 100 },
+                { id: 3, name: 'Cetirizine 10mg', category: 'Allergy', price: 5.50, stock: 3000, minOrder: 50 },
+                { id: 4, name: 'Omeprazole 20mg', category: 'Gastric', price: 8.80, stock: 2500, minOrder: 50 },
+                { id: 5, name: 'Metformin 850mg', category: 'Diabetes', price: 7.25, stock: 2000, minOrder: 50 },
+                { id: 6, name: 'Atorvastatin 20mg', category: 'Cholesterol', price: 12.99, stock: 1800, minOrder: 50 }
+            ];
+            
+            const tbody = document.getElementById('productsTable');
+            tbody.innerHTML = products.map(product => `
+                <tr>
+                    <td>${product.name}</td>
+                    <td>${product.category}</td>
+                    <td>$${product.price.toFixed(2)}</td>
+                    <td>${product.stock.toLocaleString()}</td>
+                    <td>${product.minOrder}</td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="editProduct(${product.id})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-primary btn-sm" onclick="restockProduct(${product.id})">
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function showAddProductModal() {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.5);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 1000;
+            `;
+            
+            modal.innerHTML = `
+                <div style="background: white; padding: 2rem; border-radius: 10px; max-width: 500px; width: 90%;">
+                    <h2>Add New Product</h2>
+                    <form onsubmit="addNewProduct(event)">
+                        <div class="form-group">
+                            <label for="productName">Product Name</label>
+                            <input type="text" id="productName" class="form-control" placeholder="e.g., New Medicine" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="productCategory">Category</label>
+                            <select id="productCategory" class="form-control" required>
+                                <option value="">Select Category</option>
+                                <option value="Antibiotic">Antibiotic</option>
+                                <option value="Pain Relief">Pain Relief</option>
+                                <option value="Allergy">Allergy</option>
+                                <option value="Gastric">Gastric</option>
+                                <option value="Diabetes">Diabetes</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="productPrice">Price per Unit ($)</label>
+                            <input type="number" id="productPrice" class="form-control" min="0" step="0.01" value="10.00" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="productStock">Initial Stock</label>
+                            <input type="number" id="productStock" class="form-control" min="0" value="1000" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="minOrder">Minimum Order Quantity</label>
+                            <input type="number" id="minOrder" class="form-control" min="1" value="50" required>
+                        </div>
+                        <div style="display: flex; gap: 10px; margin-top: 2rem;">
+                            <button type="submit" class="btn btn-primary" style="flex: 1;">
+                                <i class="fas fa-save"></i> Add Product
+                            </button>
+                            <button type="button" onclick="this.closest('div[style]').remove()" class="btn btn-secondary" style="flex: 1;">
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+        
+        function addNewProduct(event) {
+            event.preventDefault();
+            
+            alert('New product added to catalog!');
+            modal.closest('div[style]').remove();
+            loadProducts();
+        }
+        
+        function editProduct(productId) {
+            const newPrice = prompt('Enter new price per unit:');
+            if (newPrice && !isNaN(newPrice)) {
+                alert('Product price updated!');
+                loadProducts();
+            }
+        }
+        
+        function restockProduct(productId) {
+            const quantity = prompt('Enter restock quantity:');
+            if (quantity && !isNaN(quantity)) {
+                alert(`Added ${quantity} units to inventory!`);
+                loadProducts();
+            }
+        }
+        
+        function loadDeliveries() {
+            const content = document.getElementById('supplier-content');
+            content.innerHTML = `
+                <div class="card">
+                    <h2>Delivery Schedule</h2>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Delivery ID</th>
+                                    <th>Order ID</th>
+                                    <th>Destination</th>
+                                    <th>Scheduled Date</th>
+                                    <th>Status</th>
+                                    <th>Driver</th>
+                                </tr>
+                            </thead>
+                            <tbody id="deliveriesTable">
+                                <!-- Loaded by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>Schedule New Delivery</h3>
+                    <form onsubmit="scheduleDelivery(event)" style="max-width: 500px;">
+                        <div class="form-group">
+                            <label for="deliveryOrder">Select Order</label>
+                            <select id="deliveryOrder" class="form-control" required>
+                                <option value="">Choose order</option>
+                                <option value="1">SUP-ORD-1 - PharmaCare Main</option>
+                                <option value="2">SUP-ORD-2 - PharmaCare Branch</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="deliveryDate">Delivery Date</label>
+                            <input type="date" id="deliveryDate" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="deliveryDriver">Driver Name</label>
+                            <input type="text" id="deliveryDriver" class="form-control" placeholder="Driver name" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-calendar-plus"></i> Schedule Delivery
+                        </button>
+                    </form>
+                </div>
+            `;
+            
+            loadDeliveriesTable();
+            
+            // Set minimum date to today
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('deliveryDate').min = tomorrow.toISOString().split('T')[0];
+        }
+        
+        function loadDeliveriesTable() {
+            const deliveries = [
+                { id: 1, orderId: 'SUP-ORD-3', destination: 'PharmaCare Main', date: '2023-10-16', status: 'In Transit', driver: 'John Smith' },
+                { id: 2, orderId: 'SUP-ORD-4', destination: 'PharmaCare Main', date: '2023-10-15', status: 'Delivered', driver: 'Mike Johnson' },
+                { id: 3, orderId: 'SUP-ORD-5', destination: 'PharmaCare Branch', date: '2023-10-14', status: 'Delivered', driver: 'Sarah Wilson' },
+                { id: 4, orderId: 'SUP-ORD-6', destination: 'PharmaCare Main', date: '2023-10-18', status: 'Scheduled', driver: 'David Brown' }
+            ];
+            
+            const tbody = document.getElementById('deliveriesTable');
+            tbody.innerHTML = deliveries.map(delivery => `
+                <tr>
+                    <td>DEL-${delivery.id}</td>
+                    <td>${delivery.orderId}</td>
+                    <td>${delivery.destination}</td>
+                    <td>${delivery.date}</td>
+                    <td>
+                        <span class="badge ${getDeliveryStatusBadge(delivery.status)}">
+                            ${delivery.status}
+                        </span>
+                    </td>
+                    <td>${delivery.driver}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function getDeliveryStatusBadge(status) {
+            switch(status) {
+                case 'Scheduled': return 'badge-primary';
+                case 'In Transit': return 'badge-warning';
+                case 'Delivered': return 'badge-success';
+                default: return 'badge-secondary';
+            }
+        }
+        
+        function scheduleDelivery(event) {
+            event.preventDefault();
+            
+            const orderId = document.getElementById('deliveryOrder').value;
+            const date = document.getElementById('deliveryDate').value;
+            const driver = document.getElementById('deliveryDriver').value;
+            
+            alert(`Delivery scheduled for ${date} with driver ${driver}`);
+            loadDeliveries();
+        }
+        
+        function showProfile() {
+            const content = document.getElementById('supplier-content');
+            content.innerHTML = `
+                <div class="card profile-card">
+                    <div class="profile-header">
+                        <div class="profile-avatar"><i class="fas fa-industry"></i></div>
+                        <div class="profile-info">
+                            <h3 id="profile-name">MediSupplies Inc.</h3>
+                            <p class="role">Supplier</p>
+                            <p class="employee-id">Contact: <span id="profile-contact">James Anderson</span></p>
+                        </div>
+                    </div>
+
+                    <div class="profile-details">
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-envelope"></i> Email:</span>
+                            <span class="detail-value" id="profile-email">james@medisupplies.com</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-phone"></i> Phone:</span>
+                            <span class="detail-value" id="profile-phone">+1 800 123 4567</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label"><i class="fas fa-map-marker-alt"></i> Address:</span>
+                            <span class="detail-value" id="profile-address">789 Supplier Ave, Industrial Park</span>
+                        </div>
+                    </div>
+
+                    <div class="profile-stats">
+                        <div class="stat-box">
+                            <h4>Pending Orders</h4>
+                            <p class="stat-number" id="profile-pending-orders">2</p>
+                        </div>
+                        <div class="stat-box">
+                            <h4>Completed Deliveries</h4>
+                            <p class="stat-number" id="profile-completed-deliveries">3</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Update stats
+            document.getElementById('profile-pending-orders').textContent = document.getElementById('pendingOrders')?.textContent || '0';
+            document.getElementById('profile-completed-deliveries').textContent = document.getElementById('completedDeliveries')?.textContent || '0';
+        }
+        
+        function updateStats() {
+            // Sample stats
+            document.getElementById('pendingOrders').textContent = '2';
+            document.getElementById('completedDeliveries').textContent = '3';
+            document.getElementById('totalProducts').textContent = '6';
+        }
+        
+        // Load orders by default
+        document.addEventListener('DOMContentLoaded', function() {
+            loadOrders();
+            updateStats();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+/* Index page — use cashier layout as base */
+@import url('cashier.css');
+
+/* Hero adjustments to match cashier visual weight but keep full-width look */
+.home .full-header {
+  background: linear-gradient(135deg, #2c3e50, #3498db);
+  color: #fff;
+  padding: 48px 0;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+  box-shadow: 0 14px 40px rgba(43,140,255,0.12);
+}
+
+.home .full-header .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+.boxes-grid { gap: 24px; margin-top: 30px; }
+.box { transition: transform 0.25s, box-shadow 0.25s; }
+.box:hover { transform: translateY(-6px); box-shadow: 0 14px 30px rgba(0,0,0,0.12); }
+
+.footer { margin-top: 36px; text-align:center; color: #6b7280; }
+
+@media (max-width: 900px) {
+  .home .full-header { padding: 28px 10px; }
+  .boxes-grid { grid-template-columns: 1fr; }
+}

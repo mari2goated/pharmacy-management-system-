@@ -1,0 +1,32 @@
+/* Login page — align with cashier look */
+@import url('cashier.css');
+
+.login-container {
+  max-width: 520px;
+  margin: 40px auto;
+  background: #fff;
+  padding: 28px;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+}
+
+.login-header h1 { margin: 0 0 8px 0; color: #2c3e50; }
+.login-header p { color: #6b7280; margin-bottom: 18px; }
+
+.role-selection { margin-bottom: 16px; }
+.role-buttons { display:flex; gap: 10px; flex-wrap:wrap; }
+.role-btn { background:#f8f9fb; padding:10px 14px; border-radius:8px; cursor:pointer; display:inline-flex; gap:8px; align-items:center; color:#2c3e50; border:1px solid transparent; transition: all 0.18s; }
+.role-btn.selected { background:#3498db; color:#fff; border-color: rgba(0,0,0,0.04); }
+
+.form-group { margin-bottom: 14px; }
+.form-group label { display:block; margin-bottom:6px; color:#34495e; font-weight:600; }
+.form-control { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #e6eaf0; font-size:14px; }
+
+.btn.btn-primary { background:#3498db; color:#fff; padding:12px 18px; border-radius:8px; border:none; font-weight:700; }
+
+.demo-credentials { margin-top: 16px; color:#6b7280; font-size:0.95rem; }
+
+@media (max-width: 700px) {
+  .login-container { margin: 20px 12px; padding: 20px; }
+  .role-buttons { gap:8px; }
+}
